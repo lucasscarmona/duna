@@ -47,7 +47,7 @@ import type {
 import { logicalDate, nowISO } from '../lib/dates';
 import { uid } from '../lib/id';
 import { createInitialData, isDunaExport, migrateData } from './initial';
-import { useDuna } from './store';
+import { emptySyncMeta, useDuna } from './store';
 
 const data = () => useDuna.getState().data;
 
@@ -294,7 +294,7 @@ export function deleteBlock(id: ID): RoutineBlock | null {
 /** Desfaz uma exclusão (botão "Desfazer" do aviso). */
 export function restoreBlock(previous: RoutineBlock): void {
   mutate((d) => {
-    d.blocks[previous.id] = previous;
+    d.blocks[previous.id] = { ...previous, updatedAt: nowISO() };
   });
 }
 
@@ -645,9 +645,20 @@ export function importJSON(text: string): { ok: true } | { ok: false; error: str
   return { ok: true };
 }
 
+/** Apaga tudo deste aparelho, inclusive o vínculo com a conta. */
 export function resetAll(): void {
   useDuna.setState((s) => {
     s.data = createInitialData();
+    s.sync = emptySyncMeta();
+    s.celebration = null;
+  });
+}
+
+/** Apaga os dados mas continua ligado à mesma conta (depois de apagar na nuvem). */
+export function resetDataKeepAccount(): void {
+  useDuna.setState((s) => {
+    s.data = createInitialData();
+    s.sync = { ...emptySyncMeta(), userId: s.sync.userId };
     s.celebration = null;
   });
 }

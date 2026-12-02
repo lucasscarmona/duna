@@ -1,13 +1,17 @@
-import { Cloud, Download, ExternalLink, Upload } from 'lucide-react';
+import { CloudOff, Download, ExternalLink, Upload } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { Page } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { Field, Segmented, Toggle } from '../../components/ui/controls';
 import { Sheet } from '../../components/ui/Sheet';
 import { toISODate } from '../../lib/dates';
-import { exportJSON, importJSON, resetAll, updateSettings } from '../../store/actions';
+import { exportJSON, importJSON, resetAll, resetDataKeepAccount, updateSettings } from '../../store/actions';
 import { useData } from '../../store/store';
 import { toast } from '../../store/toasts';
+import { useAuth } from '../../sync/auth';
+import { deleteCloudData } from '../../sync/engine';
+import { SyncStatusLine } from '../account/AccountPage';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -25,7 +29,27 @@ export function SettingsPage() {
   const [name, setName] = useState(settings.displayName);
   const [importText, setImportText] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const user = useAuth((s) => s.user);
+
+  const eraseEverything = async () => {
+    if (!user) {
+      resetAll();
+      setConfirmReset(false);
+      return;
+    }
+    setResetting(true);
+    try {
+      await deleteCloudData();
+      resetDataKeepAccount();
+    } catch {
+      toast('Não foi possível apagar os dados da nuvem. Confira a internet e tente de novo.', { tone: 'error' });
+    } finally {
+      setResetting(false);
+      setConfirmReset(false);
+    }
+  };
 
   const download = () => {
     const blob = new Blob([exportJSON()], { type: 'application/json' });
@@ -153,9 +177,41 @@ export function SettingsPage() {
           />
         </Section>
 
+        <Section title="Conta na nuvem">
+          {user ? (
+            <div className="grid gap-3 text-[14px]">
+              <p className="break-all text-texto-2">
+                Conectado como <strong className="text-texto">{user.email}</strong>
+              </p>
+              <SyncStatusLine />
+              <Link
+                to="/conta"
+                className="inline-flex h-9 w-fit items-center rounded-[10px] border border-linha bg-pedra-2 px-3 text-[13px] font-medium hover:border-linha-forte"
+              >
+                Gerenciar conta
+              </Link>
+            </div>
+          ) : (
+            <div className="grid gap-3">
+              <p className="flex items-start gap-3 text-[14px] text-texto-2">
+                <CloudOff size={20} className="mt-0.5 shrink-0 text-poente" aria-hidden="true" />
+                Seus dados estão só neste aparelho. Crie uma conta grátis para guardar tudo na nuvem e usar o Duna em qualquer aparelho.
+              </p>
+              <Link
+                to="/conta"
+                className="inline-flex h-11 w-fit items-center rounded-xl bg-ouro px-4 text-[14.5px] font-semibold text-tinta hover:bg-ouro-claro"
+              >
+                Criar conta ou entrar
+              </Link>
+            </div>
+          )}
+        </Section>
+
         <Section title="Seus dados">
           <p className="text-[14px] text-texto-2">
-            Por enquanto, tudo fica salvo neste aparelho, no navegador. Faça um backup de vez em quando e guarde o arquivo num lugar seguro.
+            {user
+              ? 'Tudo é salvo neste aparelho e na sua conta. O backup em arquivo é opcional, para guardar uma cópia sua.'
+              : 'Tudo fica salvo neste aparelho, no navegador. Faça um backup de vez em quando e guarde o arquivo num lugar seguro.'}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button icon={<Download size={16} />} onClick={download}>
@@ -169,14 +225,10 @@ export function SettingsPage() {
           <div className="border-t border-linha pt-4">
             {confirmReset ? (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[14px] text-texto-2">Apagar tudo deste aparelho? Não dá para desfazer.</span>
-                <Button
-                  variant="danger"
-                  onClick={() => {
-                    resetAll();
-                    setConfirmReset(false);
-                  }}
-                >
+                <span className="text-[14px] text-texto-2">
+                  {user ? 'Apagar tudo deste aparelho e da sua conta na nuvem?' : 'Apagar tudo deste aparelho?'} Não dá para desfazer.
+                </span>
+                <Button variant="danger" disabled={resetting} onClick={() => void eraseEverything()}>
                   Apagar tudo
                 </Button>
                 <Button variant="ghost" onClick={() => setConfirmReset(false)}>
@@ -189,14 +241,6 @@ export function SettingsPage() {
               </Button>
             )}
           </div>
-        </Section>
-
-        <Section title="Conta na nuvem">
-          <p className="flex items-start gap-3 text-[14px] text-texto-2">
-            <Cloud size={20} className="mt-0.5 shrink-0 text-brisa" aria-hidden="true" />
-            Em breve: crie sua conta para sincronizar entre aparelhos e receber lembretes no celular. Os dados deste aparelho poderão ser enviados
-            para a conta.
-          </p>
         </Section>
 
         <Section title="Sobre">
