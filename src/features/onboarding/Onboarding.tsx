@@ -5,7 +5,7 @@ import { LogoMark, Wordmark } from '../../components/Logo';
 import { TaskIcon } from '../../components/icons';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/controls';
-import { colorHex } from '../../domain/constants';
+import { colorHex, NAME_MAX } from '../../domain/constants';
 import { ROUTINE_TEMPLATES, templateTiming } from '../../domain/templates';
 import type { CharacterLook } from '../../domain/types';
 import { PixelAvatar } from '../../game/PixelAvatar';
@@ -19,6 +19,18 @@ import { useSync } from '../../sync/engine';
 import { CharacterCustomizer } from '../character/CharacterCustomizer';
 
 const STEPS = ['Boas-vindas', 'Seu nome', 'Personagem', 'Rotina', 'Pronto'];
+
+/** Dica do campo de nome com o contador de caracteres. */
+function NameHint({ value, text }: { value: string; text: string }) {
+  return (
+    <span className="flex justify-between gap-3">
+      <span>{text}</span>
+      <span className="tabular-nums" aria-hidden="true">
+        {value.length}/{NAME_MAX}
+      </span>
+    </span>
+  );
+}
 
 export function Onboarding() {
   const navigate = useNavigate();
@@ -34,10 +46,15 @@ export function Onboarding() {
 
   if (onboarded) return <Navigate to="/" replace />;
 
-  const next = () => setStep((s) => Math.min(s + 1, STEPS.length - 1));
+  /** Seu nome (etapa 1) e o do personagem (etapa 2) são obrigatórios. */
+  const canContinue = (step !== 1 || displayName.trim() !== '') && (step !== 2 || characterName.trim() !== '');
+  const next = () => {
+    if (!canContinue) return;
+    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+  };
   const back = () => setStep((s) => Math.max(s - 1, 0));
   const finish = () => {
-    completeOnboarding({ displayName, characterName: characterName || 'Viajante', look, templateId });
+    completeOnboarding({ displayName, characterName, look, templateId });
     void requestPersistentStorage();
     navigate('/', { replace: true });
   };
@@ -113,12 +130,14 @@ export function Onboarding() {
         {step === 1 && (
           <section className="grid gap-5 pt-4">
             <h1 className="text-[26px] font-semibold">Como podemos te chamar?</h1>
-            <Field label="Seu nome" htmlFor="ob-nome" hint="Aparece na saudação da tela Hoje. Pode deixar em branco.">
+            <Field label="Seu nome" htmlFor="ob-nome" hint={<NameHint value={displayName} text="Aparece na saudação da tela Hoje." />}>
               <input
                 id="ob-nome"
                 className="field"
                 value={displayName}
-                maxLength={32}
+                maxLength={NAME_MAX}
+                required
+                aria-required="true"
                 autoComplete="given-name"
                 autoFocus
                 onChange={(e) => setDisplayName(e.target.value)}
@@ -137,14 +156,21 @@ export function Onboarding() {
                 <PixelAvatar look={look} variant="scene" className="block w-full" label="Prévia do personagem" />
               </div>
               <div className="grid gap-4">
-                <Field label="Nome do personagem" htmlFor="ob-personagem">
+                <Field
+                  label="Nome do personagem"
+                  htmlFor="ob-personagem"
+                  hint={<NameHint value={characterName} text="Pode mudar depois, na aba Personagem." />}
+                >
                   <input
                     id="ob-personagem"
                     className="field"
                     value={characterName}
-                    maxLength={24}
+                    maxLength={NAME_MAX}
+                    required
+                    aria-required="true"
                     onChange={(e) => setCharacterName(e.target.value)}
-                    placeholder="Viajante"
+                    onKeyDown={(e) => e.key === 'Enter' && next()}
+                    placeholder="Ex.: Zahra"
                   />
                 </Field>
                 <CharacterCustomizer look={look} onChange={setLook} />
@@ -209,7 +235,7 @@ export function Onboarding() {
             <div className="mx-auto w-full max-w-[280px] overflow-hidden rounded-2xl border border-linha">
               <PixelAvatar look={look} variant="scene" className="block w-full" />
             </div>
-            <h1 className="text-center text-[26px] font-semibold">Tudo pronto, {characterName || 'Viajante'}!</h1>
+            <h1 className="text-center text-[26px] font-semibold">Tudo pronto, {characterName.trim()}!</h1>
             <ul className="card grid gap-3 p-4 text-[14.5px] text-texto-2">
               <li>
                 <strong className="text-texto">Marque as tarefas</strong> na tela Hoje ou na tabela da semana. Cada uma rende XP
@@ -238,7 +264,7 @@ export function Onboarding() {
         )}
         <div className="flex-1" />
         {step < STEPS.length - 1 ? (
-          <Button variant="primary" onClick={next} className="min-w-[140px]">
+          <Button variant="primary" onClick={next} disabled={!canContinue} className="min-w-[140px]">
             {step === 0 ? 'Começar' : 'Continuar'}
           </Button>
         ) : (

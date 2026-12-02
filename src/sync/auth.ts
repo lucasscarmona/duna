@@ -231,6 +231,12 @@ export async function signInWithGoogle(): Promise<void> {
   if (error) throw error;
 }
 
+/** Entrar com o token que o botão do Google devolveu (nonce: o valor original, sem hash). */
+export async function signInWithGoogleIdToken(credential: string, nonce: string): Promise<void> {
+  const { error } = await getClient().auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
+  if (error) throw error;
+}
+
 export async function sendPasswordReset(email: string): Promise<void> {
   const { error } = await getClient().auth.resetPasswordForEmail(email.trim(), { redirectTo: siteUrl() });
   if (error) throw error;

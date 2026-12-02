@@ -5,7 +5,7 @@ import { Page } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { Field, ProgressBar } from '../../components/ui/controls';
 import { Sheet } from '../../components/ui/Sheet';
-import { ATTRIBUTES, CATEGORIES, type Attribute } from '../../domain/constants';
+import { ATTRIBUTES, CATEGORIES, NAME_MAX, type Attribute } from '../../domain/constants';
 import { nextRank, RANKS } from '../../domain/game';
 import type { CharacterLook } from '../../domain/types';
 import { PixelAvatar } from '../../game/PixelAvatar';
@@ -36,7 +36,7 @@ function AppearanceSheet({ onClose }: { onClose: () => void }) {
           <Button variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
-          <Button variant="primary" onClick={save}>
+          <Button variant="primary" onClick={save} disabled={!name.trim()}>
             Salvar
           </Button>
         </>
@@ -48,7 +48,7 @@ function AppearanceSheet({ onClose }: { onClose: () => void }) {
         </div>
         <div className="grid gap-4">
           <Field label="Nome" htmlFor="pers-nome">
-            <input id="pers-nome" className="field" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} />
+            <input id="pers-nome" className="field" value={name} maxLength={NAME_MAX} required onChange={(e) => setName(e.target.value)} />
           </Field>
           <CharacterCustomizer look={look} onChange={setLook} />
         </div>
