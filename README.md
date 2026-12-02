@@ -64,7 +64,7 @@ docs/PLANO.md  visão geral, decisões e fases
 
 ## Publicação
 
-Um push no `main` publica o site no GitHub Pages pelo workflow `deploy.yml`. O CI roda tipos, lint, testes e build em todo push.
+Um push no `main` publica o site no GitHub Pages pelo workflow `deploy.yml`, no endereço [meuduna.com](https://meuduna.com). O workflow descobre sozinho se o site está no domínio próprio ou em `lucasscarmona.github.io/duna` e ajusta os caminhos. O CI roda tipos, lint, testes e build em todo push.
 
 ## Tecnologias
 

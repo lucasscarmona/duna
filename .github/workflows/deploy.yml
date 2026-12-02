@@ -25,10 +25,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      # Caminho do site: "/duna" no endereço do GitHub, vazio com domínio próprio (meuduna.com).
+      - id: pages
+        uses: actions/configure-pages@v5
       - run: npm run build
         env:
-          BASE_PATH: /duna/
-      - uses: actions/configure-pages@v5
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
