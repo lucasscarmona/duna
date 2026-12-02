@@ -1,4 +1,5 @@
 import { bossState } from '../domain/agenda';
+import { NAME_MAX } from '../domain/constants';
 import {
   agendaXp,
   amberForXp,
@@ -384,7 +385,7 @@ export function updateSettings(patch: Partial<Omit<Settings, 'updatedAt'>>): voi
 
 export function updateCharacter(patch: { name?: string; look?: Partial<CharacterLook> }): void {
   mutate((d) => {
-    if (patch.name !== undefined) d.character.name = patch.name.trim().slice(0, 24) || 'Viajante';
+    if (patch.name !== undefined) d.character.name = patch.name.trim().slice(0, NAME_MAX) || d.character.name || 'Viajante';
     if (patch.look) Object.assign(d.character.look, patch.look);
     d.character.updatedAt = nowISO();
   });
@@ -398,7 +399,7 @@ export function completeOnboarding(input: {
 }): void {
   updateCharacter({ name: input.characterName, look: input.look });
   applyTemplate(input.templateId, 'replace');
-  updateSettings({ displayName: input.displayName.trim().slice(0, 32), onboarded: true });
+  updateSettings({ displayName: input.displayName.trim().slice(0, NAME_MAX), onboarded: true });
 }
 
 /* ------------------------------------------------------------------ */

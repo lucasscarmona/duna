@@ -13,6 +13,7 @@ import { useAuth } from '../../sync/auth';
 import { deleteCloudData } from '../../sync/engine';
 import { SyncStatusLine } from '../account/AccountPage';
 import { PRIVACY_URL } from '../../lib/links';
+import { NAME_MAX } from '../../domain/constants';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -86,14 +87,19 @@ export function SettingsPage() {
     <Page title="Configurações">
       <div className="grid grid-cols-1 gap-4">
         <Section title="Perfil">
-          <Field label="Seu nome" htmlFor="cfg-nome" hint="Aparece na saudação da tela Hoje.">
+          <Field label="Seu nome" htmlFor="cfg-nome" hint={`Aparece na saudação da tela Hoje. Até ${NAME_MAX} caracteres.`}>
             <input
               id="cfg-nome"
               className="field"
               value={name}
-              maxLength={32}
+              maxLength={NAME_MAX}
+              required
               onChange={(e) => setName(e.target.value)}
-              onBlur={() => updateSettings({ displayName: name.trim() })}
+              onBlur={() => {
+                // O nome é obrigatório: se ficar vazio, volta ao que era.
+                if (name.trim()) updateSettings({ displayName: name.trim() });
+                else setName(settings.displayName);
+              }}
             />
           </Field>
         </Section>

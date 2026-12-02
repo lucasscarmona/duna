@@ -43,6 +43,9 @@ export interface Category {
 
 export type Attribute = 'Sabedoria' | 'Foco' | 'Vigor' | 'Ordem' | 'Espírito' | 'Laços';
 
+/** Tamanho máximo do seu nome e do nome do personagem. */
+export const NAME_MAX = 20;
+
 export const ATTRIBUTES: Attribute[] = ['Sabedoria', 'Foco', 'Vigor', 'Ordem', 'Espírito', 'Laços'];
 
 export const CATEGORIES: Category[] = [
