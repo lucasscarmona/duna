@@ -222,8 +222,8 @@ export function Onboarding() {
                 <strong className="text-texto">Ninguém perde XP.</strong> Dias com 70% da rotina já contam para a sequência.
               </li>
               <li>
-                <strong className="text-texto">Seus dados ficam neste aparelho.</strong> Em breve dá para criar uma conta e
-                sincronizar.
+                <strong className="text-texto">Usa mais de um aparelho?</strong> Crie uma conta grátis em Configurações e tudo
+                fica salvo na nuvem.
               </li>
             </ul>
           </section>

@@ -13,7 +13,7 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { TodayPage } from './features/today/TodayPage';
 import { purgeTrash } from './store/actions';
 import { useData, useHydrated } from './store/store';
-import { useAuth } from './sync/auth';
+import { clearAuthNotice, useAuth } from './sync/auth';
 
 const NoteEditorPage = lazy(() => import('./features/notes/NoteEditorPage'));
 
@@ -31,14 +31,21 @@ function RequireOnboarded({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** Abriu o link de "esqueci a senha": leva para a tela de nova senha. */
-function RecoveryWatcher() {
+/**
+ * Abriu o link de "esqueci a senha": leva para a tela de nova senha.
+ * O aviso do link do e-mail (ex.: "e-mail confirmado") some ao sair da tela da conta.
+ */
+function AuthWatcher() {
   const recovery = useAuth((s) => s.recovery);
+  const hasNotice = useAuth((s) => s.notice !== null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   useEffect(() => {
     if (recovery && pathname !== '/conta') navigate('/conta');
   }, [recovery, pathname, navigate]);
+  useEffect(() => {
+    if (hasNotice && pathname !== '/conta') clearAuthNotice();
+  }, [hasNotice, pathname]);
   return null;
 }
 
@@ -63,7 +70,7 @@ export default function App() {
   return (
     <HashRouter>
       <MotionPreference />
-      <RecoveryWatcher />
+      <AuthWatcher />
       <Routes>
         <Route path="/boas-vindas" element={<Onboarding />} />
         <Route path="/conta" element={<AccountPage />} />
