@@ -269,7 +269,7 @@ function SignInForm({ notice }: { notice: AuthNotice | null }) {
         )}
       </form>
       <p className="text-[12.5px] text-texto-3">
-        O que você já tem neste aparelho vai junto para a conta. Seus dados ficam protegidos: só você consegue ver. Ao criar uma
+        O que você já tem neste aparelho vai junto para a conta. Seus dados ficam protegidos: outras pessoas não têm acesso a eles. Ao criar uma
         conta, você concorda com a{' '}
         <a href={PRIVACY_URL} target="_blank" rel="noopener" className="text-texto-2 underline hover:text-texto">
           política de privacidade
