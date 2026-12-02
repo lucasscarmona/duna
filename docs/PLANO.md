@@ -31,7 +31,7 @@ Um app de organização pessoal (rotina por horário, agenda e notas) com um sis
 - **Frontend**: React + TypeScript + Vite, Tailwind com os tokens fixos, Zustand + Immer para o estado e TipTap nas notas.
 - **Dados (hoje)**: tudo no aparelho, no IndexedDB. Todo registro tem `id`, `createdAt`, `updatedAt` e `deletedAt` (exclusão lógica), já no formato de sincronização.
 - **Dados (Fase 2)**: Supabase (PostgreSQL + Auth + regras por usuário (RLS) + funções agendadas). Sincronização "último a gravar vence" por registro, com IDs determinísticos para registros diários e XP, o que evita duplicar XP entre aparelhos.
-- **Lembretes (Fase 2)**: Web Push disparado pelo servidor (cron + função). No iPhone, só com o app instalado na tela inicial (iOS 16.4+).
+- **Lembretes (Fase 2)**: Web Push disparado pelo servidor (pg_cron + Edge Function). No iPhone, só com o app instalado na tela inicial (iOS 16.4+). Detalhes em `supabase/functions/README.md`.
 
 ## Regras do jogo
 
@@ -47,6 +47,7 @@ Um app de organização pessoal (rotina por horário, agenda e notas) com um sis
 - **Conquistas**: 23 medalhas (bronze, prata e ouro) em 5 grupos: constância, tarefas, agenda, horas dedicadas e jornada. São calculadas a partir dos dados, nunca se perdem e rendem Âmbar uma vez só (ID determinístico, vale entre aparelhos).
 - **Estatísticas**: semana ou mês com XP por dia, quanto da rotina foi feito em cada dia, tempo por categoria e evolução do XP nas últimas 12 semanas, com tabela para leitor de tela.
 - **Agenda**: XP pela prioridade (10/20/35/50) × tipo (prova e projeto 1,5; entrega 1; compromisso e lembrete 0,5), com teto de 150 XP por dia. Etapas: 3 XP cada. Chefão derrotado no prazo: +20 XP e +20 Âmbar.
+- **Lembretes**: o app monta os avisos dos próximos 7 dias (no máximo 300) e manda para o servidor sempre que a rotina, a agenda ou os horários mudam. Antes de cada tarefa: 0 a 30 min antes (padrão 10), com nome, horário e XP; tarefas já marcadas não avisam. Agenda: só itens com horário; o tipo "lembrete" avisa na hora, os outros usam a mesma antecedência das tarefas. Resumo do dia (padrão 07:30): quantas tarefas, a próxima, a agenda de hoje e as provas, entregas e projetos de amanhã; não chega em dia vazio. Aviso da sequência (padrão 21:00): só chega se ainda der para chegar aos 70% e o dia estiver abaixo disso; com escudo guardado, o texto avisa que ele segura a sequência. Aviso atrasado mais de 10 min é descartado.
 - **Integridade**: um registro por tarefa por dia (ID determinístico), extrato de XP como fonte única, nada de marcar o futuro.
 
 ## Rotina versionada
@@ -59,7 +60,7 @@ Editar uma tarefa que já tem histórico encerra a versão antiga ontem (`validT
 |---|---|---|
 | 0. Fundação | Estrutura, identidade visual, logo, PWA, CI e publicação | ✅ |
 | 1. MVP local | Personagem, rotina (montar e semana), Hoje, XP, níveis, Âmbar, agenda com prioridade e chefões, notas, backup | ✅ |
-| 2. Nuvem | 2.1 Contas e sincronização ✅ · 2.2 e-mails próprios em português via Resend ✅, política de privacidade e excluir conta ✅, login com Google ✅ · 2.3 lembretes push · 2.4 escudos de sequência, conquistas, loja (itens e recompensas pessoais) e estatísticas ✅ | Em andamento |
+| 2. Nuvem | 2.1 Contas e sincronização ✅ · 2.2 e-mails próprios em português via Resend ✅, política de privacidade e excluir conta ✅, login com Google ✅ · 2.3 lembretes push ✅ · 2.4 escudos de sequência, conquistas, loja (itens e recompensas pessoais) e estatísticas ✅ | ✅ |
 | 3. Jornada | Mascote, mapa da jornada, missões diárias, modo foco, hábitos sem horário, calendário do mês, exportar .ics | |
 | 4. Social | Amigos, ranking semanal por constância, desafios em grupo | |
 | Futuro | Google Agenda, assistente de IA para montar a rotina, lojas de app | |

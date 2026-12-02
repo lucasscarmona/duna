@@ -20,6 +20,7 @@
   - **Loja**: gaste Âmbar em chapéus, acessórios, companheiros (escaravelho, feneco, falcão) e cenários, em escudos que protegem a sequência e em recompensas que você mesmo cria (ex.: 1 episódio de série = 80 Âmbar).
   - **Conquistas**: 23 medalhas de bronze, prata e ouro, como 7 dias seguidos, 100 tarefas e a primeira prova vencida. Cada uma rende Âmbar.
   - **Estatísticas**: semana ou mês com XP por dia, quanto da rotina foi feito em cada dia, horas por categoria e evolução do XP.
+- **Lembretes**: notificação antes de cada tarefa (e dos compromissos da agenda com horário), resumo do dia de manhã e aviso à noite quando a sequência está em risco. Cada aparelho liga os seus em Configurações, e os horários valem para a conta toda. Funciona no Android e no computador; no iPhone, com o Duna na tela de início (iOS 16.4 ou mais novo).
 - **Configurações**: hora em que o dia vira, início da semana, grade da rotina, menos animações e backup (baixar e restaurar).
 - **Conta na nuvem**: criar conta com e-mail e senha ou com o Google, entrar, recuperar a senha e sair. Os e-mails de confirmação e de nova senha saem em português por `nao-responda@meuduna.com`. Dá para confirmar pelo celular: a tela onde a conta foi criada entra sozinha. A própria pessoa pode excluir a conta e todos os dados. Os dados sincronizam entre aparelhos e funcionam offline: as mudanças são enviadas quando a internet volta.
 - **Privacidade**: política em [meuduna.com/privacidade](https://meuduna.com/privacidade/), seguindo a LGPD.
@@ -64,12 +65,14 @@ npm run build      # versão de produção em dist/
 src/
   domain/      regras puras e testadas: XP, níveis, rotina versionada, sequência e escudos, urgência, notas, loja, conquistas, estatísticas
   store/       estado (Zustand + Immer), persistência no IndexedDB, ações
-  sync/        login (Supabase Auth) e sincronização com a nuvem
+  sync/        login (Supabase Auth), sincronização com a nuvem e lembretes (push)
   features/    telas: today, routine, agenda, notes, character (com loja e conquistas), stats, settings, onboarding
   components/  layout, ícones, logo e componentes de interface
   game/        personagem, itens e cenários em pixel art
-supabase/migrations/  tabela e regras de acesso (RLS) do banco
+supabase/migrations/  tabelas, regras de acesso (RLS) e agendador do banco
+supabase/functions/   função que envia os lembretes (Edge Function, sem dependências)
 supabase/templates/   modelos dos e-mails de conta (colados no painel do Supabase)
+public/push-sw.js     parte do service worker que mostra as notificações
 privacidade/   página estática da política de privacidade
 docs/PLANO.md  visão geral, decisões e fases
 ```
@@ -80,4 +83,4 @@ Um push no `main` publica o site no GitHub Pages pelo workflow `deploy.yml`, no 
 
 ## Tecnologias
 
-React 19, TypeScript, Vite, Tailwind CSS 4, Zustand, TipTap, vite-plugin-pwa e Vitest. Fontes: Sora, Inter e Pixelify Sans, servidas pelo próprio app.
+React 19, TypeScript, Vite, Tailwind CSS 4, Zustand, TipTap, vite-plugin-pwa e Vitest. Lembretes com Web Push (VAPID), pg_cron e uma Edge Function do Supabase. Fontes: Sora, Inter e Pixelify Sans, servidas pelo próprio app.

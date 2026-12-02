@@ -34,6 +34,16 @@ export type TaskColorId =
   | 'pedra'
   | 'duna';
 
+/** Lembretes no celular e no computador (valem para todos os aparelhos da conta). */
+export interface ReminderPrefs {
+  /** Minutos antes de cada tarefa e compromisso com horário (null = desligado). */
+  taskLead: number | null;
+  /** Resumo do dia, "HH:MM" (null = desligado). */
+  morning: string | null;
+  /** Aviso quando o dia ainda está abaixo de 70%, "HH:MM" (null = desligado). */
+  streak: string | null;
+}
+
 export interface Settings {
   displayName: string;
   /** Hora (0–6) em que o dia "vira". Antes dela, ainda vale o dia anterior. */
@@ -45,6 +55,7 @@ export interface Settings {
   snapMinutes: 5 | 10 | 15 | 30;
   reduceMotion: boolean;
   onboarded: boolean;
+  reminders: ReminderPrefs;
   updatedAt: ISODateTime;
 }
 

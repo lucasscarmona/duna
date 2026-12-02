@@ -17,6 +17,8 @@ const jobs = [
   { src: 'icons/icon.svg', out: 'icons/icon-512.png', size: 512 },
   { src: 'icons/icon-maskable.svg', out: 'icons/icon-maskable-512.png', size: 512 },
   { src: 'icons/icon-maskable.svg', out: 'apple-touch-icon.png', size: 180 },
+  // Ícone da barra de notificações (Android): silhueta branca em fundo transparente.
+  { src: 'icons/badge.svg', out: 'icons/badge-96.png', size: 96 },
 ];
 
 const browser = await chromium.launch();

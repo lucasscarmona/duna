@@ -252,15 +252,27 @@ export function ProgressBar({
   );
 }
 
-export function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
+export function Toggle({
+  checked,
+  onChange,
+  label,
+  hint,
+  disabled = false,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  hint?: string;
+  disabled?: boolean;
+}) {
   return (
-    <label className="flex cursor-pointer items-start justify-between gap-4">
+    <label className={`flex items-start justify-between gap-4 ${disabled ? 'cursor-wait opacity-60' : 'cursor-pointer'}`}>
       <span className="grid gap-0.5">
         <span className="text-[14.5px]">{label}</span>
         {hint && <span className="text-[12.5px] text-texto-3">{hint}</span>}
       </span>
       <span className="relative mt-0.5 inline-flex">
-        <input type="checkbox" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+        <input type="checkbox" className="peer sr-only" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
         <span className="h-6 w-11 rounded-full border border-linha bg-pedra-3 transition-colors peer-checked:border-oasis/70 peer-checked:bg-oasis/40 peer-focus-visible:outline-2 peer-focus-visible:outline-ouro" />
         <span className="absolute top-1 left-1 size-4 rounded-full bg-texto-2 transition-transform peer-checked:translate-x-5 peer-checked:bg-texto" />
       </span>
