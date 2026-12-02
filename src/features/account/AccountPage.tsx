@@ -5,7 +5,18 @@ import { Lockup } from '../../components/Logo';
 import { Button } from '../../components/ui/Button';
 import { Field, Segmented } from '../../components/ui/controls';
 import { useData } from '../../store/store';
-import { authErrorMessage, sendPasswordReset, setNewPassword, signIn, signOutFromAccount, signUp, useAuth } from '../../sync/auth';
+import {
+  authErrorMessage,
+  clearAuthNotice,
+  resendConfirmation,
+  sendPasswordReset,
+  setNewPassword,
+  signIn,
+  signOutFromAccount,
+  signUp,
+  useAuth,
+  type AuthNotice,
+} from '../../sync/auth';
 import { clearLocalAfterSignOut, flushBeforeSignOut, syncNow, useSync } from '../../sync/engine';
 
 const MIN_PASSWORD = 8;
@@ -42,7 +53,7 @@ function Notice({ tone, children }: { tone: 'ok' | 'error' | 'info'; children: R
   );
 }
 
-function SignInForm() {
+function SignInForm({ notice }: { notice: AuthNotice | null }) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<'entrar' | 'criar'>('entrar');
   const [email, setEmail] = useState('');
@@ -50,11 +61,19 @@ function SignInForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+  /** Conta criada mas ainda não confirmada: dá para pedir o e-mail de novo. */
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const offerResend = mode === 'entrar' && (unconfirmed || !!notice?.offerResend);
+
+  const reset = () => {
+    setError('');
+    setInfo('');
+    clearAuthNotice();
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setError('');
-    setInfo('');
+    reset();
     if (!email.trim()) return setError('Digite seu e-mail.');
     if (password.length < MIN_PASSWORD) return setError(`A senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`);
     setBusy(true);
@@ -67,14 +86,30 @@ function SignInForm() {
         const needsConfirmation = await signUp(email, password);
         if (needsConfirmation) {
           setInfo(
-            `Enviamos um link de confirmação para ${email.trim()}. Confirme e depois entre aqui com seu e-mail e senha: os dados de cada aparelho só vão para a conta quando você entra nele.`,
+            `Enviamos um link de confirmação para ${email.trim()} (olhe também no spam). Ao tocar em "Confirmar e-mail", o Duna abre já com a sua conta. Se confirmar em outro aparelho, entre aqui depois para trazer os dados deste.`,
           );
+          setUnconfirmed(true);
           setMode('entrar');
         } else {
           await syncNow();
           navigate('/', { replace: true });
         }
       }
+    } catch (err) {
+      if (/email not confirmed/i.test(err instanceof Error ? err.message : '')) setUnconfirmed(true);
+      setError(authErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resend = async () => {
+    reset();
+    if (!email.trim()) return setError('Digite seu e-mail acima e clique de novo em "Reenviar e-mail de confirmação".');
+    setBusy(true);
+    try {
+      await resendConfirmation(email);
+      setInfo(`Se a conta de ${email.trim()} ainda não foi confirmada, enviamos um novo link. Olhe também a caixa de spam.`);
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
@@ -83,8 +118,7 @@ function SignInForm() {
   };
 
   const forgot = async () => {
-    setError('');
-    setInfo('');
+    reset();
     if (!email.trim()) return setError('Digite seu e-mail acima e clique de novo em "Esqueci minha senha".');
     setBusy(true);
     try {
@@ -111,6 +145,7 @@ function SignInForm() {
         onChange={(m) => {
           setMode(m);
           setError('');
+          setInfo('');
         }}
         options={[
           { value: 'entrar', label: 'Entrar' },
@@ -146,9 +181,16 @@ function SignInForm() {
           {mode === 'entrar' ? 'Entrar' : 'Criar conta'}
         </Button>
         {mode === 'entrar' && (
-          <button type="button" onClick={forgot} disabled={busy} className="justify-self-center text-[14px] text-ouro hover:underline disabled:opacity-50">
-            Esqueci minha senha
-          </button>
+          <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
+            <button type="button" onClick={forgot} disabled={busy} className="text-[14px] text-ouro hover:underline disabled:opacity-50">
+              Esqueci minha senha
+            </button>
+            {offerResend && (
+              <button type="button" onClick={resend} disabled={busy} className="text-[14px] text-ouro hover:underline disabled:opacity-50">
+                Reenviar e-mail de confirmação
+              </button>
+            )}
+          </div>
         )}
       </form>
       <p className="text-[12.5px] text-texto-3">
@@ -268,11 +310,9 @@ function AccountPanel({ email }: { email: string }) {
           Sincronizar agora
         </Button>
       </div>
-      {onboarded && (
-        <Button variant="primary" onClick={() => navigate('/')}>
-          Ir para Hoje
-        </Button>
-      )}
+      <Button variant="primary" onClick={() => navigate('/')}>
+        {onboarded ? 'Ir para Hoje' : 'Continuar'}
+      </Button>
       {unsent > 0 ? (
         <div className="grid gap-3">
           <Notice tone="error">
@@ -300,20 +340,31 @@ function AccountPanel({ email }: { email: string }) {
 }
 
 export function AccountPage() {
-  const { ready, user, recovery } = useAuth();
+  const { ready, user, recovery, verifyingLink, notice } = useAuth();
+  if (!ready || verifyingLink) {
+    return (
+      <Shell>
+        <p className="flex items-center gap-2 text-texto-2" role="status">
+          <LoaderCircle size={17} className="animate-spin" /> {verifyingLink ? 'Abrindo o link do e-mail…' : 'Carregando…'}
+        </p>
+      </Shell>
+    );
+  }
+  if (recovery && user) {
+    return (
+      <Shell>
+        <NewPasswordForm />
+      </Shell>
+    );
+  }
   return (
     <Shell>
-      {!ready ? (
-        <p className="flex items-center gap-2 text-texto-2">
-          <LoaderCircle size={17} className="animate-spin" /> Carregando…
-        </p>
-      ) : recovery && user ? (
-        <NewPasswordForm />
-      ) : user ? (
-        <AccountPanel email={user.email} />
-      ) : (
-        <SignInForm />
+      {notice && (
+        <div className="mb-5">
+          <Notice tone={notice.tone}>{notice.text}</Notice>
+        </div>
       )}
+      {user ? <AccountPanel email={user.email} /> : <SignInForm notice={notice} />}
     </Shell>
   );
 }
