@@ -1,0 +1,71 @@
+<p align="center">
+  <img src="public/icons/icon-192.png" width="96" height="96" alt="Ícone do Duna: ampulheta com dunas de areia">
+</p>
+
+<h1 align="center">Duna</h1>
+
+<p align="center">Rotina, agenda e notas com cara de jogo. Cada tarefa concluída rende XP e faz seu personagem evoluir.</p>
+
+---
+
+## O que já dá para fazer
+
+- **Hoje**: a tarefa de agora com o tempo restante, a lista do dia com checkbox, nível, XP, sequência e Âmbar. Tarefas de ontem esquecidas ainda podem ser marcadas.
+- **Rotina**
+  - **Montar**: grade semanal estilo calendário. Arraste para criar, mova as tarefas e puxe a borda para mudar a duração. Cada tarefa tem cor, ícone, categoria e dificuldade. Também tem "copiar dia", modelos prontos e a carga horária por categoria.
+  - **Semana**: tabela com os 7 dias e um checkbox por tarefa (feita, parcial ou pulada com motivo), porcentagem por dia e histórico das semanas anteriores.
+- **Agenda**: provas, projetos, entregas, compromissos e lembretes. Você escolhe a prioridade e o Duna calcula a urgência pelo prazo. Os itens ficam agrupados por horizonte, e o topo mostra os 3 mais urgentes ("Foco agora"). Provas e projetos com etapas viram **chefões** com barra de vida.
+- **Notas**: blocos de nota com emoji, cor, etiquetas, nota fixada, busca, checklist e lixeira de 30 dias.
+- **Personagem**: pixel art customizável (pele, cabelo, túnica, lenço), níveis, títulos por faixa de nível, atributos por área da vida e extrato de XP.
+- **Configurações**: hora em que o dia vira, início da semana, grade da rotina, menos animações e backup (baixar e restaurar).
+- **PWA**: instala no celular e no computador e funciona offline.
+
+Por enquanto os dados ficam salvos no aparelho (IndexedDB). As contas na nuvem com o Supabase chegam na Fase 2.
+
+## Regras do jogo
+
+| | |
+|---|---|
+| XP de uma tarefa | 4 + 1 a cada 6 min (até 2 h) × dificuldade (leve 0,75 · normal 1 · difícil 1,5) |
+| Parcial / pulada com motivo | metade do XP / 0 XP, sem quebrar a sequência |
+| Dia perfeito (mín. 3 tarefas) | +15 XP |
+| Sequência | dias com pelo menos 70% da rotina cumprida |
+| Agenda | 10 a 75 XP por item, pela prioridade e pelo tipo (teto de 150 XP por dia) |
+| Chefão derrotado | +20 XP e +20 Âmbar |
+| Âmbar | 1 a cada 3 XP + 50 por nível |
+| Ninguém perde XP | desmarcar no mesmo dia só devolve o que a tarefa deu |
+
+## Rodando localmente
+
+Requer Node 22 ou mais novo.
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm test           # testes da lógica (Vitest)
+npm run typecheck  # TypeScript
+npm run lint       # ESLint
+npm run build      # versão de produção em dist/
+```
+
+`npm run icons` gera de novo os PNGs do ícone a partir dos SVGs em `public/` (usa o Chromium do Playwright).
+
+## Estrutura
+
+```
+src/
+  domain/      regras puras e testadas: XP, níveis, rotina versionada, sequência, urgência, notas
+  store/       estado (Zustand + Immer), persistência no IndexedDB, ações
+  features/    telas: today, routine, agenda, notes, character, settings, onboarding
+  components/  layout, ícones, logo e componentes de interface
+  game/        personagem e cenário em pixel art
+docs/PLANO.md  visão geral, decisões e fases
+```
+
+## Publicação
+
+Um push no `main` publica o site no GitHub Pages pelo workflow `deploy.yml`. O CI roda tipos, lint, testes e build em todo push.
+
+## Tecnologias
+
+React 19, TypeScript, Vite, Tailwind CSS 4, Zustand, TipTap, vite-plugin-pwa e Vitest. Fontes: Sora, Inter e Pixelify Sans, servidas pelo próprio app.

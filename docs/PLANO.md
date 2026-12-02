@@ -1,0 +1,71 @@
+# Duna: plano do projeto
+
+Este documento registra o plano aprovado, as decisões tomadas e o que cada fase entrega.
+
+## Visão
+
+Um app de organização pessoal (rotina por horário, agenda e notas) com um sistema de jogo: cada tarefa concluída rende XP, o personagem sobe de nível e ganha recompensas. A identidade é "noite no deserto": fundo azul-noite, areia dourada como cor principal, poente e oásis como apoio e lilás do crepúsculo para XP.
+
+## Decisões
+
+| # | Decisão | Escolha |
+|---|---|---|
+| 1 | Objetivo | Aberto ao público e gratuito, preparado para crescer. Se um dia for cobrado, a hospedagem sai do GitHub Pages |
+| 2 | Logo | Ampulheta com dunas (conceito B) |
+| 3 | Paleta | Fixa, como no quadro de identidade visual |
+| 4 | Personagem | Pixel art desenhada em código, em camadas |
+| 5 | Login | E-mail e senha + Google (Fase 2) |
+| 6 | Punições | Nenhuma perda de XP. Um "modo difícil" opcional pode vir depois |
+| 7 | Marcar dias passados | Até o fim do dia seguinte; depois o dia fecha |
+| 8 | Tarefas sobrepostas | Permitidas, lado a lado, com aviso |
+| 9 | Sem internet | O app abre e marca tarefas offline; sincroniza depois (Fase 2) |
+| 10 | Início da semana | Segunda-feira (configurável) |
+| 11 | Idioma | Português, com o código preparado para tradução |
+| 12 | Endereço | GitHub Pages (`lucasscarmona.github.io/duna`); domínio próprio depois |
+| 13 | Nomes do jogo | Moeda Âmbar; títulos Viajante → Nômade → Guia das Areias → Sentinela do Oásis → Estrela-Guia → Lenda das Dunas; mascote feneco |
+| 14 | Social | Entra numa fase própria: só amigos, ranking por constância (% da rotina e sequência, não XP bruto), privacidade por padrão |
+
+## Plataforma e arquitetura
+
+- **PWA**: um site que instala no celular e no computador, funciona offline e recebe notificações. Um código só e nenhuma taxa de loja.
+- **Frontend**: React + TypeScript + Vite, Tailwind com os tokens fixos, Zustand + Immer para o estado e TipTap nas notas.
+- **Dados (hoje)**: tudo no aparelho, no IndexedDB. Todo registro tem `id`, `createdAt`, `updatedAt` e `deletedAt` (exclusão lógica), já no formato de sincronização.
+- **Dados (Fase 2)**: Supabase (PostgreSQL + Auth + regras por usuário (RLS) + funções agendadas). Sincronização "último a gravar vence" por registro, com IDs determinísticos para registros diários e XP, o que evita duplicar XP entre aparelhos.
+- **Lembretes (Fase 2)**: Web Push disparado pelo servidor (cron + função). No iPhone, só com o app instalado na tela inicial (iOS 16.4+).
+
+## Regras do jogo
+
+- **XP por tarefa**: 4 + 1 a cada 6 min (teto de 2 h) × dificuldade (leve 0,75, normal 1, difícil 1,5). Exemplo: 1 h normal = 14 XP; 2 h difícil = 36 XP.
+- **Status**: feita (100%), parcial (50%), pulada com motivo (0 XP, sem quebrar a sequência).
+- **Dia perfeito**: todas as tarefas do dia, com no mínimo 3: +15 XP e +5 Âmbar.
+- **Níveis**: XP acumulado para o nível N = 60 × (N − 1)^1,78. Com ~100 XP/dia: nível 2 no 1º dia, 5 na 1ª semana, 10 em ~1 mês e 50 em ~2 anos.
+- **Âmbar**: 1 a cada 3 XP + 50 por nível alcançado.
+- **Sequência**: dias seguidos com pelo menos 70% da rotina; dias sem tarefas não quebram.
+- **Agenda**: XP pela prioridade (10/20/35/50) × tipo (prova e projeto 1,5; entrega 1; compromisso e lembrete 0,5), com teto de 150 XP por dia. Etapas: 3 XP cada. Chefão derrotado no prazo: +20 XP e +20 Âmbar.
+- **Integridade**: um registro por tarefa por dia (ID determinístico), extrato de XP como fonte única, nada de marcar o futuro.
+
+## Rotina versionada
+
+Editar uma tarefa que já tem histórico encerra a versão antiga ontem (`validTo`) e cria uma nova a partir de hoje com o mesmo `seriesId`. Os registros diários guardam uma cópia (nome, cor, duração) da tarefa no momento em que foi marcada. Assim, mudar a rotina nunca reescreve as semanas anteriores.
+
+## Fases
+
+| Fase | Entrega | Situação |
+|---|---|---|
+| 0. Fundação | Estrutura, identidade visual, logo, PWA, CI e publicação | ✅ |
+| 1. MVP local | Personagem, rotina (montar e semana), Hoje, XP, níveis, Âmbar, agenda com prioridade e chefões, notas, backup | ✅ |
+| 2. Nuvem | Contas (Supabase), sincronização, lembretes push, sequência com escudos, conquistas, loja (itens e recompensas pessoais), estatísticas | Próxima |
+| 3. Jornada | Mascote, mapa da jornada, missões diárias, modo foco, hábitos sem horário, calendário do mês, exportar .ics | |
+| 4. Social | Amigos, ranking semanal por constância, desafios em grupo | |
+| Futuro | Google Agenda, assistente de IA para montar a rotina, lojas de app | |
+
+## Riscos acompanhados
+
+- **Fuso e virada do dia**: o dia lógico respeita a hora de virada (padrão 03:00).
+- **Tarefas que passam da meia-noite**: aparecem como continuação no dia seguinte.
+- **Editar a rotina**: versionamento + cópia nos registros.
+- **XP duplicado ou trapaça**: ID determinístico, teto por duração, teto diário na agenda, nada no futuro. Na Fase 2 o servidor revalida.
+- **Abandono por culpa**: sem perda de XP, 70% já conta e há "pulei com motivo".
+- **Notas perdidas**: salvamento automático (500 ms), salvamento ao sair da aba e lixeira de 30 dias.
+- **Arrastar no celular**: toque longo para arrastar e formulário como alternativa.
+- **LGPD (Fase 2)**: política de privacidade, exportar e excluir conta.

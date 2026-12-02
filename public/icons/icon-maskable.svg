@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="tile"><rect width="512" height="512"/></clipPath>
+    <clipPath id="vidro"><path d="M170 132C170 214 230 236 246 256C230 276 170 298 170 380L342 380C342 298 282 276 266 256C282 236 342 214 342 132Z"/></clipPath>
+    <linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F2436"/><stop offset="1" stop-color="#11141C"/></linearGradient>
+    <linearGradient id="duna" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6D184"/><stop offset="1" stop-color="#DC9C41"/></linearGradient>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#ceu)"/>
+    <path d="M170 132C170 214 230 236 246 256C230 276 170 298 170 380L342 380C342 298 282 276 266 256C282 236 342 214 342 132Z" fill="#F3EBDD" fill-opacity=".06"/>
+    <g clip-path="url(#vidro)">
+      <path d="M150 206Q256 234 362 206L362 262L150 262Z" fill="#F2C76E"/>
+      <rect x="251" y="250" width="10" height="84" fill="#F2C76E"/>
+      <path d="M150 384L150 350C190 344 214 322 238 318C262 314 290 336 362 352L362 384Z" fill="#C8643B"/>
+      <path d="M150 384L150 366C200 362 230 332 258 328C292 324 320 352 362 366L362 384Z" fill="url(#duna)"/>
+    </g>
+    <path d="M170 132C170 214 230 236 246 256C230 276 170 298 170 380L342 380C342 298 282 276 266 256C282 236 342 214 342 132Z" fill="none" stroke="#F3EBDD" stroke-opacity=".6" stroke-width="10" stroke-linejoin="round"/>
+    <rect x="142" y="104" width="228" height="30" rx="15" fill="#E9B85C"/>
+    <rect x="142" y="378" width="228" height="30" rx="15" fill="#E9B85C"/>
+  </g>
+</svg>

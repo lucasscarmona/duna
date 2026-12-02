@@ -1,0 +1,139 @@
+import { CalendarClock, CalendarDays, NotebookPen, Settings, Sun, UserRound, type LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import { PixelAvatar } from '../../game/PixelAvatar';
+import { useData } from '../../store/store';
+import { useTotals } from '../../store/hooks';
+import { Celebration } from '../Celebration';
+import { Lockup } from '../Logo';
+import { ProgressBar } from '../ui/controls';
+import { Toaster } from '../ui/feedback';
+
+const NAV: { to: string; label: string; Icon: LucideIcon; end?: boolean }[] = [
+  { to: '/', label: 'Hoje', Icon: Sun, end: true },
+  { to: '/rotina', label: 'Rotina', Icon: CalendarDays },
+  { to: '/agenda', label: 'Agenda', Icon: CalendarClock },
+  { to: '/notas', label: 'Notas', Icon: NotebookPen },
+  { to: '/personagem', label: 'Personagem', Icon: UserRound },
+];
+
+function SidebarCharacter() {
+  const character = useData((d) => d.character);
+  const { level, rank, progress } = useTotals();
+  return (
+    <NavLink
+      to="/personagem"
+      className="card flex items-center gap-3 p-3 transition-colors hover:border-linha-forte"
+      aria-label={`${character.name}, nível ${level}`}
+    >
+      <PixelAvatar look={character.look} variant="bust" className="size-11 shrink-0 rounded-xl" />
+      <span className="grid min-w-0 flex-1 gap-1">
+        <span className="truncate text-[14px] font-semibold">{character.name}</span>
+        <span className="flex items-baseline gap-1.5 text-[12px] text-texto-2">
+          <span className="font-game text-[13px] text-crepusculo">NÍVEL {level}</span>
+          <span className="truncate">{rank.name}</span>
+        </span>
+        <ProgressBar value={progress.pct} className="h-1.5" />
+      </span>
+    </NavLink>
+  );
+}
+
+export function AppShell() {
+  return (
+    <div className="min-h-dvh lg:pl-64">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-6 border-r border-linha bg-[color-mix(in_srgb,var(--color-pedra)_70%,var(--color-noite))] px-4 py-6 lg:flex">
+        <div className="px-2">
+          <Lockup size={34} />
+        </div>
+        <nav aria-label="Seções" className="grid gap-1">
+          {NAV.map(({ to, label, Icon, end }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex h-11 items-center gap-3 rounded-xl px-3 text-[14.5px] font-medium transition-colors ${
+                  isActive ? 'bg-ouro/12 text-ouro' : 'text-texto-2 hover:bg-pedra-2 hover:text-texto'
+                }`
+              }
+            >
+              <Icon size={19} aria-hidden="true" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="mt-auto grid gap-2">
+          <SidebarCharacter />
+          <NavLink
+            to="/configuracoes"
+            className={({ isActive }) =>
+              `flex h-10 items-center gap-3 rounded-xl px-3 text-[14px] transition-colors ${
+                isActive ? 'bg-ouro/12 text-ouro' : 'text-texto-3 hover:bg-pedra-2 hover:text-texto'
+              }`
+            }
+          >
+            <Settings size={17} aria-hidden="true" />
+            Configurações
+          </NavLink>
+        </div>
+      </aside>
+
+      <main className="pt-[env(safe-area-inset-top)] pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-12">
+        <Outlet />
+      </main>
+
+      <nav
+        aria-label="Seções"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-linha bg-[color-mix(in_srgb,var(--color-pedra)_92%,transparent)] px-1 pt-1.5 pb-[calc(8px+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
+      >
+        {NAV.map(({ to, label, Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+              `flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-medium transition-colors ${
+                isActive ? 'text-ouro' : 'text-texto-3 hover:text-texto'
+              }`
+            }
+          >
+            <Icon size={21} aria-hidden="true" />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+
+      <Toaster />
+      <Celebration />
+    </div>
+  );
+}
+
+/** Cabeçalho e largura padrão de cada página. */
+export function Page({
+  title,
+  subtitle,
+  actions,
+  children,
+  wide = false,
+}: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <div className={`mx-auto w-full px-4 pt-5 sm:px-6 lg:px-8 lg:pt-8 ${wide ? 'max-w-[1240px]' : 'max-w-[960px]'}`}>
+      <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          {subtitle && <p className="mb-1 text-[13px] text-texto-3">{subtitle}</p>}
+          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.01em] sm:text-[28px]">{title}</h1>
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </header>
+      {children}
+    </div>
+  );
+}
