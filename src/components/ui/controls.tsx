@@ -1,4 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { PRIORITIES, TASK_COLORS } from '../../domain/constants';
 import type { Priority, TaskColorId, Weekday } from '../../domain/types';
 import { WEEKDAY_INITIAL, WEEKDAY_LONG, weekdayOrder } from '../../lib/dates';
@@ -264,5 +265,67 @@ export function Toggle({ checked, onChange, label, hint }: { checked: boolean; o
         <span className="absolute top-1 left-1 size-4 rounded-full bg-texto-2 transition-transform peer-checked:translate-x-5 peer-checked:bg-texto" />
       </span>
     </label>
+  );
+}
+
+/**
+ * Campo de senha com o olho para mostrar o que foi digitado. O botão fica fora
+ * do <input> (dentro da mesma moldura) para não brigar com os ícones que os
+ * gerenciadores de senha colocam no canto do campo.
+ */
+export function PasswordInput({
+  id,
+  value,
+  onChange,
+  autoComplete,
+  autoFocus,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: 'current-password' | 'new-password';
+  autoFocus?: boolean;
+}) {
+  const [visible, setVisible] = useState(false);
+  const ref = useRef<HTMLInputElement>(null);
+
+  // Esconde de novo ao enviar, para o navegador oferecer salvar a senha.
+  useEffect(() => {
+    const form = ref.current?.form;
+    if (!form) return;
+    const hide = () => setVisible(false);
+    form.addEventListener('submit', hide);
+    return () => form.removeEventListener('submit', hide);
+  }, []);
+
+  return (
+    <div className="field flex items-center gap-1 pr-1 focus-within:border-ouro">
+      <input
+        ref={ref}
+        id={id}
+        type={visible ? 'text' : 'password'}
+        className="h-[42px] min-w-0 flex-1 bg-transparent text-texto outline-none placeholder:text-texto-3 focus-visible:outline-none"
+        autoComplete={autoComplete}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        autoFocus={autoFocus}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <button
+        type="button"
+        aria-label={visible ? 'Esconder senha' : 'Mostrar senha'}
+        aria-pressed={visible}
+        aria-controls={id}
+        title={visible ? 'Esconder senha' : 'Mostrar senha'}
+        // Mantém o cursor no campo ao clicar no olho.
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setVisible((v) => !v)}
+        className="grid size-9 shrink-0 place-items-center rounded-lg text-texto-3 transition-colors hover:bg-pedra-3 hover:text-texto"
+      >
+        {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+      </button>
+    </div>
   );
 }

@@ -100,6 +100,11 @@
   button:disabled {
     cursor: not-allowed;
   }
+  /* O Edge tem um olho próprio nos campos de senha; o Duna usa o dele. */
+  input::-ms-reveal,
+  input::-ms-clear {
+    display: none;
+  }
   input[type="time"]::-webkit-calendar-picker-indicator,
   input[type="date"]::-webkit-calendar-picker-indicator {
     filter: invert(0.8);
