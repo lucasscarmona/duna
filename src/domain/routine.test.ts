@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   blocksOn,
+  clampTiming,
+  isLateNight,
+  visibleRange,
   findOverlaps,
   layoutColumns,
   occursOn,
@@ -32,10 +35,39 @@ describe('ocorrências da rotina', () => {
     const sono = mkBlock({ days: [1], startMin: 23 * 60, durationMin: 8 * 60 });
     const seg = templateSegments([sono], 1);
     const ter = templateSegments([sono], 2);
-    expect(seg[0]).toMatchObject({ start: 1380, end: 1440, continued: false });
+    expect(seg[0]).toMatchObject({ start: 1380, end: 1860, continued: false });
+    expect(visibleRange(seg[0], 300, 1440)).toEqual({ start: 1380, end: 1440 });
     expect(ter[0]).toMatchObject({ start: 0, end: 420, continued: true });
+    expect(visibleRange(ter[0], 300, 1440)).toEqual({ start: 300, end: 420 });
     const domingo = mkBlock({ days: [7], startMin: 23 * 60, durationMin: 120 });
     expect(templateSegments([domingo], 1)[0]).toMatchObject({ start: 0, end: 60, continued: true });
+  });
+});
+
+describe('tarefas depois da meia-noite', () => {
+  // Leitura às 00:00 depois do dia de segunda: pertence à segunda.
+  const leitura = mkBlock({ days: [1], startMin: 1440, durationMin: 60 });
+
+  it('aparece no fim da coluna de segunda quando a grade passa da meia-noite', () => {
+    const seg = templateSegments([leitura], 1)[0];
+    expect(isLateNight(leitura)).toBe(true);
+    expect(visibleRange(seg, 300, 1560)).toEqual({ start: 1440, end: 1500 });
+    // com a grade até 24:00 ela fica fora da coluna de segunda...
+    expect(visibleRange(seg, 300, 1440)).toBeNull();
+    // ...e aparece como continuação no começo da terça
+    const ter = templateSegments([leitura], 2)[0];
+    expect(visibleRange(ter, 0, 1440)).toEqual({ start: 0, end: 60 });
+  });
+
+  it('não desenha a mesma madrugada duas vezes', () => {
+    const ter = templateSegments([leitura], 2)[0];
+    // grade de 00:00 às 02:00 do dia seguinte: segunda já mostrou até 02:00
+    expect(visibleRange(ter, 0, 1560)).toBeNull();
+  });
+
+  it('o início pode ir até 06:00 do dia seguinte', () => {
+    expect(clampTiming(1500, 60).startMin).toBe(1500);
+    expect(clampTiming(2000, 60).startMin).toBe(1795);
   });
 });
 

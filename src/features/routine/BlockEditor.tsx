@@ -46,11 +46,16 @@ export function BlockEditor({ state, onClose }: { state: EditorState; onClose: (
   const [onlyThisDay, setOnlyThisDay] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
+  const [lateNight, setLateNight] = useState(initStart >= 1440);
 
-  const s = parseHHMM(start);
+  // Horário de relógio digitado; com "depois da meia-noite", soma 24 h e a tarefa conta no dia escolhido.
+  const clock = parseHHMM(start);
   const e = parseHHMM(end);
-  const duration = s !== null && e !== null ? (e > s ? e - s : e + 1440 - s) : null;
-  const crossesMidnight = s !== null && e !== null && e <= s;
+  const canBeLate = clock !== null && clock < 6 * 60;
+  const late = lateNight && canBeLate;
+  const s = clock === null ? null : clock + (late ? 1440 : 0);
+  const duration = clock !== null && e !== null ? (e > clock ? e - clock : e + 1440 - clock) : null;
+  const crossesMidnight = clock !== null && e !== null && e <= clock;
   const xp = duration ? taskXp(duration, difficulty) : 0;
   const multiDay = Boolean(editing && editing.days.length > 1);
   const overlaps = useMemo(() => {
@@ -149,6 +154,25 @@ export function BlockEditor({ state, onClose }: { state: EditorState; onClose: (
             {crossesMidnight && ' · termina no dia seguinte'}
           </p>
         </div>
+
+        {canBeLate && (
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-linha bg-pedra-2 p-3 text-[14px]">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-[var(--color-ouro)]"
+              checked={lateNight}
+              onChange={(ev) => setLateNight(ev.target.checked)}
+            />
+            <span>
+              Depois da meia-noite: conta no dia anterior
+              <span className="block text-[12.5px] text-texto-3">
+                Ex.: leitura às 00:00 depois de um dia de segunda. Marque esta opção e escolha segunda nos dias: a tarefa fica no fim da
+                coluna de segunda e o XP conta para segunda. Para ela aparecer no fim da grade, ajuste em Configurações até que horas a
+                grade vai.
+              </span>
+            </span>
+          </label>
+        )}
 
         <FieldGroup label="Dias da semana">
           <DayPicker value={days} onChange={setDays} weekStartsOn={weekStartsOn} />

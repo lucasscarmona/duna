@@ -3,6 +3,15 @@ import type { CategoryId, ISODate, RoutineBlock, Weekday } from './types';
 
 export const DAY_MIN = 1440;
 export const MIN_DURATION = 5;
+/**
+ * Uma tarefa pode começar depois da meia-noite e ainda pertencer ao dia
+ * anterior (ex.: leitura às 00:00 depois do dia de segunda). Nesse caso o
+ * início fica entre 1440 e LATE_LIMIT (06:00 do dia seguinte).
+ */
+export const LATE_LIMIT = DAY_MIN + 6 * 60;
+export const MAX_START = LATE_LIMIT - MIN_DURATION;
+/** A tarefa é da madrugada do dia seguinte, mas conta no dia escolhido. */
+export const isLateNight = (b: Pick<RoutineBlock, 'startMin'>) => b.startMin >= DAY_MIN;
 
 export const endMin = (b: Pick<RoutineBlock, 'startMin' | 'durationMin'>) => b.startMin + b.durationMin;
 
@@ -47,17 +56,33 @@ export interface Segment {
   continued: boolean;
 }
 
-/** Trechos de um dia da semana no modelo da rotina, incluindo o que passou da meia-noite. */
+/**
+ * Trechos de um dia da semana no modelo da rotina. As tarefas do próprio dia
+ * vêm inteiras (podem passar de 1440 se a grade for além da meia-noite); as do
+ * dia anterior que entram na madrugada vêm como continuação, no horário deste dia.
+ */
 export function templateSegments(blocks: RoutineBlock[], wd: Weekday): Segment[] {
   const prev = prevWeekday(wd);
   const segs: Segment[] = [];
   for (const b of blocks) {
-    if (b.days.includes(wd)) segs.push({ block: b, start: b.startMin, end: Math.min(endMin(b), DAY_MIN), continued: false });
+    if (b.days.includes(wd)) segs.push({ block: b, start: b.startMin, end: endMin(b), continued: false });
     if (b.days.includes(prev) && endMin(b) > DAY_MIN) {
-      segs.push({ block: b, start: 0, end: endMin(b) - DAY_MIN, continued: true });
+      segs.push({ block: b, start: Math.max(b.startMin - DAY_MIN, 0), end: endMin(b) - DAY_MIN, continued: true });
     }
   }
   return segs.sort((a, b) => a.start - b.start || b.end - a.end);
+}
+
+/**
+ * Parte visível de um trecho numa grade de gridStart a gridEnd (gridEnd pode
+ * passar de 1440). A continuação do dia anterior só aparece a partir de onde
+ * a coluna anterior parou, para nada ser desenhado duas vezes.
+ */
+export function visibleRange(seg: Segment, gridStart: number, gridEnd: number): { start: number; end: number } | null {
+  const from = seg.continued ? Math.max(gridStart, gridEnd - DAY_MIN) : gridStart;
+  const start = Math.max(seg.start, from);
+  const end = Math.min(seg.end, gridEnd);
+  return end > start ? { start, end } : null;
 }
 
 /** Trechos de uma data real (usado na tela Hoje). */
@@ -211,7 +236,7 @@ export function findOverlaps(
 }
 
 export function clampTiming(startMin: number, durationMin: number): { startMin: number; durationMin: number } {
-  const start = Math.min(Math.max(Math.round(startMin), 0), DAY_MIN - MIN_DURATION);
+  const start = Math.min(Math.max(Math.round(startMin), 0), MAX_START);
   const duration = Math.min(Math.max(Math.round(durationMin), MIN_DURATION), DAY_MIN);
   return { startMin: start, durationMin: duration };
 }

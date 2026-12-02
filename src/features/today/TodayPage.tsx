@@ -141,7 +141,7 @@ export function TodayPage() {
   const current = useMemo(() => {
     const t = todayBlocks.find((b) => b.startMin <= minute && minute < endMin(b));
     if (t) return { block: t, date: today, start: t.startMin };
-    const y = blocksOn(blocks, yesterday).find((b) => endMin(b) > 1440 && minute + 1440 < endMin(b));
+    const y = blocksOn(blocks, yesterday).find((b) => b.startMin <= minute + 1440 && minute + 1440 < endMin(b));
     return y ? { block: y, date: yesterday, start: y.startMin - 1440 } : null;
   }, [todayBlocks, blocks, minute, today, yesterday]);
   const next = todayBlocks.find((b) => b.startMin > minute);
