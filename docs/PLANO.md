@@ -21,7 +21,7 @@ Um app de organização pessoal (rotina por horário, agenda e notas) com um sis
 | 9 | Sem internet | O app abre e marca tarefas offline; sincroniza depois (Fase 2) |
 | 10 | Início da semana | Segunda-feira (configurável) |
 | 11 | Idioma | Português, com o código preparado para tradução |
-| 12 | Endereço | GitHub Pages (`lucasscarmona.github.io/duna`); domínio próprio depois |
+| 12 | Endereço | `meuduna.com` (domínio próprio, registrado na Hostinger), servido pelo GitHub Pages |
 | 13 | Nomes do jogo | Moeda Âmbar; títulos Viajante → Nômade → Guia das Areias → Sentinela do Oásis → Estrela-Guia → Lenda das Dunas; mascote feneco |
 | 14 | Social | Entra numa fase própria: só amigos, ranking por constância (% da rotina e sequência, não XP bruto), privacidade por padrão |
 
