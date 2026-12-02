@@ -1,4 +1,7 @@
-import type { AgendaType, Difficulty, LedgerEntry, LogStatus, Priority } from './types';
+import type { AgendaType, Difficulty, LedgerEntry, LedgerSource, LogStatus, Priority } from './types';
+
+/** Id determinístico de uma linha do extrato: a mesma ação nunca rende duas vezes. */
+export const ledgerId = (source: LedgerSource, sourceId: string) => `xp:${source}:${sourceId}`;
 
 /** Multiplicador de XP por dificuldade. */
 export const DIFFICULTY_MULT: Record<Difficulty, number> = { leve: 0.75, normal: 1, dificil: 1.5 };

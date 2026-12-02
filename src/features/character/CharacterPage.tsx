@@ -1,26 +1,76 @@
-import { Flame, Gem, Lock, Settings, Trophy } from 'lucide-react';
+import { Flame, Gem, Lock, Medal, Settings, ShieldCheck, Trophy } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Page } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
-import { Field, ProgressBar } from '../../components/ui/controls';
+import { Field, FieldGroup, ProgressBar } from '../../components/ui/controls';
 import { Sheet } from '../../components/ui/Sheet';
 import { ATTRIBUTES, CATEGORIES, NAME_MAX, type Attribute } from '../../domain/constants';
 import { nextRank, RANKS } from '../../domain/game';
+import { SHOP_ITEMS, SHOP_SLOTS, type ShopSlot } from '../../domain/shop';
 import type { CharacterLook } from '../../domain/types';
 import { PixelAvatar } from '../../game/PixelAvatar';
 import { formatShortDate } from '../../lib/dates';
 import { updateCharacter } from '../../store/actions';
-import { useStreak, useTotals } from '../../store/hooks';
+import { useAchievements, useCharacterLook, useOwnedItems, useStreak, useTotals } from '../../store/hooks';
 import { useData } from '../../store/store';
 import { CharacterCustomizer } from './CharacterCustomizer';
+import { CharacterTabs } from './CharacterTabs';
 
 const nf = new Intl.NumberFormat('pt-BR');
 
+/** Itens comprados na loja, para trocar sem sair do editor. */
+function OwnedItemsPicker({ look, onChange }: { look: CharacterLook; onChange: (look: CharacterLook) => void }) {
+  const owned = useOwnedItems();
+  const slots = SHOP_SLOTS.map((slot) => ({ slot, items: SHOP_ITEMS.filter((i) => i.slot === slot.id && owned.has(i.id)) })).filter(
+    (s) => s.items.length > 0,
+  );
+  if (!slots.length) {
+    return (
+      <p className="text-[13px] text-texto-3">
+        Chapéus, acessórios, companheiros e cenários ficam na{' '}
+        <Link to="/personagem/loja" className="text-ouro hover:text-ouro-claro">
+          loja
+        </Link>
+        .
+      </p>
+    );
+  }
+  const set = (slot: ShopSlot, id: string | null) => onChange({ ...look, [slot]: id });
+  return (
+    <div className="grid gap-3">
+      {slots.map(({ slot, items }) => (
+        <FieldGroup key={slot.id} label={slot.name}>
+          <div role="radiogroup" aria-label={slot.name} className="flex flex-wrap gap-1.5">
+            {[{ id: null, name: slot.empty }, ...items].map((i) => {
+              const active = look[slot.id] === i.id;
+              return (
+                <button
+                  key={i.id ?? 'nenhum'}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => set(slot.id, i.id)}
+                  className={`h-9 rounded-[10px] border px-3 text-[13px] transition-colors ${
+                    active ? 'border-ouro bg-ouro/12 text-ouro' : 'border-linha bg-pedra-2 text-texto-2 hover:border-linha-forte'
+                  }`}
+                >
+                  {i.name}
+                </button>
+              );
+            })}
+          </div>
+        </FieldGroup>
+      ))}
+    </div>
+  );
+}
+
 function AppearanceSheet({ onClose }: { onClose: () => void }) {
   const character = useData((d) => d.character);
+  const equipped = useCharacterLook();
   const [name, setName] = useState(character.name);
-  const [look, setLook] = useState<CharacterLook>(character.look);
+  const [look, setLook] = useState<CharacterLook>(equipped);
   const save = () => {
     updateCharacter({ name, look });
     onClose();
@@ -51,6 +101,7 @@ function AppearanceSheet({ onClose }: { onClose: () => void }) {
             <input id="pers-nome" className="field" value={name} maxLength={NAME_MAX} required onChange={(e) => setName(e.target.value)} />
           </Field>
           <CharacterCustomizer look={look} onChange={setLook} />
+          <OwnedItemsPicker look={look} onChange={setLook} />
         </div>
       </div>
     </Sheet>
@@ -59,10 +110,13 @@ function AppearanceSheet({ onClose }: { onClose: () => void }) {
 
 export function CharacterPage() {
   const character = useData((d) => d.character);
+  const look = useCharacterLook();
   const ledger = useData((d) => d.ledger);
   const logs = useData((d) => d.logs);
   const totals = useTotals();
   const streak = useStreak();
+  const achievements = useAchievements();
+  const unlockedCount = achievements.filter((a) => a.unlocked).length;
   const [editing, setEditing] = useState(false);
   const upcoming = nextRank(totals.level);
 
@@ -100,9 +154,10 @@ export function CharacterPage() {
         </Link>
       }
     >
+      <CharacterTabs />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:items-start">
         <section className="card min-w-0 overflow-hidden">
-          <PixelAvatar look={character.look} variant="scene" className="block w-full" label={`${character.name} no deserto`} />
+          <PixelAvatar look={look} variant="scene" className="block w-full" label={`${character.name} no deserto`} />
           <div className="grid gap-3 p-4">
             <div className="flex flex-wrap items-baseline gap-x-2">
               <span className="font-game text-[24px] leading-none text-crepusculo">NÍVEL {totals.level}</span>
@@ -123,12 +178,14 @@ export function CharacterPage() {
         </section>
 
         <div className="grid min-w-0 grid-cols-1 gap-4">
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Números">
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-3" aria-label="Números">
             {[
               { icon: <Flame size={17} className="text-poente" />, label: 'Sequência', value: `${streak.current} ${streak.current === 1 ? 'dia' : 'dias'}` },
+              { icon: <ShieldCheck size={17} className="text-oasis" />, label: 'Escudos', value: String(streak.shieldsLeft) },
               { icon: <Trophy size={17} className="text-ouro" />, label: 'Melhor sequência', value: `${streak.best} ${streak.best === 1 ? 'dia' : 'dias'}` },
               { icon: <Gem size={17} className="text-ouro" />, label: 'Âmbar', value: nf.format(totals.amber) },
               { icon: <span className="font-game text-[13px] text-crepusculo">XP</span>, label: 'XP total', value: nf.format(totals.xp) },
+              { icon: <Medal size={17} className="text-ouro" />, label: 'Conquistas', value: `${unlockedCount}/${achievements.length}` },
             ].map((s) => (
               <div key={s.label} className="card grid gap-1 p-3">
                 <span className="flex items-center gap-1.5 text-[12px] text-texto-3">
@@ -195,13 +252,18 @@ export function CharacterPage() {
                   <li key={e.id} className="flex items-center gap-3 border-t border-linha py-2 text-[13.5px] first:border-t-0">
                     <span className="w-12 shrink-0 text-[12px] text-texto-3">{formatShortDate(e.date)}</span>
                     <span className="min-w-0 flex-1 truncate">{e.label}</span>
-                    <span className="font-game text-[13px] text-crepusculo">+{e.xp} XP</span>
-                    {e.amber > 0 && <span className="w-14 text-right text-[12.5px] text-ouro">+{e.amber} ◆</span>}
+                    {e.xp !== 0 && <span className="font-game text-[13px] text-crepusculo">+{e.xp} XP</span>}
+                    {e.amber !== 0 && (
+                      <span className={`w-16 text-right text-[12.5px] tabular-nums ${e.amber > 0 ? 'text-ouro' : 'text-texto-2'}`}>
+                        {e.amber > 0 ? '+' : '−'}
+                        {nf.format(Math.abs(e.amber))} ◆
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="text-[13.5px] text-texto-3">Conclua tarefas para ver seu XP aparecer aqui.</p>
+              <p className="text-[13.5px] text-texto-3">Conclua tarefas para ver seu XP e seu Âmbar aparecerem aqui.</p>
             )}
           </section>
         </div>

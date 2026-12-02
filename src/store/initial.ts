@@ -21,7 +21,7 @@ export function createInitialData(now = new Date()): DunaData {
     },
     character: {
       name: 'Viajante',
-      look: { skin: 1, hairStyle: 'curto', hairColor: 1, tunic: 2, scarf: 0 },
+      look: { skin: 1, hairStyle: 'curto', hairColor: 1, tunic: 2, scarf: 0, hat: null, accessory: null, pet: null, scene: null },
       updatedAt: ts,
     },
     routines: {
@@ -32,6 +32,7 @@ export function createInitialData(now = new Date()): DunaData {
     ledger: {},
     agenda: {},
     notes: {},
+    rewards: {},
   };
 }
 
@@ -50,6 +51,7 @@ export function migrateData(raw: unknown): DunaData {
     ledger: d.ledger ?? {},
     agenda: d.agenda ?? {},
     notes: d.notes ?? {},
+    rewards: d.rewards ?? {},
   };
 }
 

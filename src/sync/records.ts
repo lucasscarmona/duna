@@ -14,6 +14,12 @@ export const MAPAS: { colecao: Colecao; key: MapKey }[] = [
   { colecao: 'notas', key: 'notes' },
 ];
 
+/**
+ * Itens guardados na coleção `perfil`, um por linha, com prefixo no id.
+ * Assim dá para criar tipos novos de dado sem mudar o banco.
+ */
+export const PERFIL_MAPAS: { prefix: string; key: 'rewards' }[] = [{ prefix: 'recompensa:', key: 'rewards' }];
+
 /** Linha enviada ao servidor. */
 export interface Row {
   colecao: Colecao;
@@ -49,6 +55,17 @@ export function collectRows(data: DunaData): Row[] {
       rows.push({ colecao, id: rec.id, dados: rec, atualizado_em: rec.updatedAt, excluido_em: rec.deletedAt ?? null });
     }
   }
+  for (const { prefix, key } of PERFIL_MAPAS) {
+    for (const rec of Object.values(data[key]) as Syncable[]) {
+      rows.push({
+        colecao: 'perfil',
+        id: prefix + rec.id,
+        dados: rec,
+        atualizado_em: rec.updatedAt,
+        excluido_em: rec.deletedAt ?? null,
+      });
+    }
+  }
   return rows;
 }
 
@@ -78,7 +95,15 @@ export function applyRemoteRows(d: DunaData, rows: RemoteRow[], synced: SyncedMa
 
     if (row.colecao === 'perfil') {
       const field = row.id === 'settings' ? 'settings' : row.id === 'character' ? 'character' : null;
-      if (!field) continue;
+      if (!field) {
+        const map = PERFIL_MAPAS.find((m) => row.id.startsWith(m.prefix));
+        if (!map) continue;
+        const target = d[map.key] as Record<string, Syncable>;
+        const id = row.id.slice(map.prefix.length);
+        if (mergeRecord(target, id, row.dados, remoteAt)) applied++;
+        if (target[id].updatedAt === remoteAt) synced[key] = remoteAt;
+        continue;
+      }
       const local = d[field];
       if (remoteAt > local.updatedAt) {
         if (field === 'settings') d.settings = { ...d.settings, ...(row.dados as Partial<DunaData['settings']>) };
@@ -95,14 +120,18 @@ export function applyRemoteRows(d: DunaData, rows: RemoteRow[], synced: SyncedMa
     const map = MAPAS.find((m) => m.colecao === row.colecao);
     if (!map) continue;
     const target = d[map.key] as Record<string, Syncable>;
-    const local = target[row.id];
-    if (!local || remoteAt > local.updatedAt) {
-      target[row.id] = row.dados as Syncable;
-      applied++;
-    }
+    if (mergeRecord(target, row.id, row.dados, remoteAt)) applied++;
     if (target[row.id].updatedAt === remoteAt) synced[key] = remoteAt;
   }
   return applied;
+}
+
+/** A versão mais recente vence. Devolve true se a do servidor entrou. */
+function mergeRecord(target: Record<string, Syncable>, id: string, dados: unknown, remoteAt: string): boolean {
+  const local = target[id];
+  if (local && remoteAt <= local.updatedAt) return false;
+  target[id] = dados as Syncable;
+  return true;
 }
 
 /**

@@ -4,12 +4,15 @@ import { AppShell } from './components/layout/AppShell';
 import { LogoMark } from './components/Logo';
 import { AccountPage } from './features/account/AccountPage';
 import { AgendaPage } from './features/agenda/AgendaPage';
+import { AchievementsPage } from './features/character/AchievementsPage';
 import { CharacterPage } from './features/character/CharacterPage';
+import { ShopPage } from './features/character/ShopPage';
 import { NotesPage } from './features/notes/NotesPage';
 import { TrashPage } from './features/notes/TrashPage';
 import { Onboarding } from './features/onboarding/Onboarding';
 import { RoutinePage } from './features/routine/RoutinePage';
 import { SettingsPage } from './features/settings/SettingsPage';
+import { StatsPage } from './features/stats/StatsPage';
 import { TodayPage } from './features/today/TodayPage';
 import { purgeTrash } from './store/actions';
 import { useData, useHydrated } from './store/store';
@@ -95,6 +98,9 @@ export default function App() {
             }
           />
           <Route path="personagem" element={<CharacterPage />} />
+          <Route path="personagem/loja" element={<ShopPage />} />
+          <Route path="personagem/conquistas" element={<AchievementsPage />} />
+          <Route path="personagem/estatisticas" element={<StatsPage />} />
           <Route path="configuracoes" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

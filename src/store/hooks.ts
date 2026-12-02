@@ -1,9 +1,11 @@
 import { useMemo, useSyncExternalStore } from 'react';
+import { achievementStates, achievementStats, type AchievementState } from '../domain/achievements';
 import { computeTotals, levelProgress, rankFor } from '../domain/game';
 import { byStart, isCurrent } from '../domain/routine';
-import { bestStreak, currentStreak, makeLookup, type LogLookup } from '../domain/tracking';
-import type { AgendaItem, ISODate, Note, RoutineBlock } from '../domain/types';
-import { logicalDate } from '../lib/dates';
+import { equippedLook, ownedItems, shieldPurchaseDates } from '../domain/shop';
+import { makeLookup, streakSummary, type LogLookup, type StreakSummary } from '../domain/tracking';
+import type { AgendaItem, CharacterLook, ISODate, Note, Reward, RoutineBlock } from '../domain/types';
+import { addDays, logicalDate } from '../lib/dates';
 import { useData } from './store';
 
 /* Relógio compartilhado: um único timer para o app inteiro. */
@@ -73,14 +75,26 @@ export function useTotals() {
   }, [ledger]);
 }
 
-export function useStreak(): { current: number; best: number } {
+/** Datas de compra dos escudos; só muda quando um escudo é comprado ou desfeito. */
+function useShieldDates(): string[] {
+  const ledger = useData((d) => d.ledger);
+  const key = useMemo(() => shieldPurchaseDates(ledger).sort().join(','), [ledger]);
+  return useMemo(() => (key ? key.split(',') : []), [key]);
+}
+
+/** Sequência atual, recorde, dias protegidos e escudos guardados. */
+export function useStreak(): StreakSummary {
   const blocks = useBlocks();
   const lookup = useLookup();
   const today = useToday();
-  return useMemo(
-    () => ({ current: currentStreak(blocks, lookup, today), best: bestStreak(blocks, lookup, today) }),
-    [blocks, lookup, today],
-  );
+  const shields = useShieldDates();
+  return useMemo(() => streakSummary(blocks, lookup, today, shields), [blocks, lookup, today, shields]);
+}
+
+/** Ids dos itens da loja já comprados. */
+export function useOwnedItems(): Set<string> {
+  const ledger = useData((d) => d.ledger);
+  return useMemo(() => ownedItems(ledger), [ledger]);
 }
 
 export function useAgendaItems(): AgendaItem[] {
@@ -91,4 +105,37 @@ export function useAgendaItems(): AgendaItem[] {
 export function useNotes(): Note[] {
   const rec = useData((d) => d.notes);
   return useMemo(() => Object.values(rec).filter((n) => !n.deletedAt), [rec]);
+}
+
+/** Visual do personagem, só com os itens que foram mesmo comprados. */
+export function useCharacterLook(): CharacterLook {
+  const look = useData((d) => d.character.look);
+  const owned = useOwnedItems();
+  return useMemo(() => equippedLook(look, owned), [look, owned]);
+}
+
+export function useRewards(): Reward[] {
+  const rec = useData((d) => d.rewards);
+  return useMemo(
+    () =>
+      Object.values(rec)
+        .filter((r) => !r.deletedAt)
+        .sort((a, b) => a.price - b.price || a.createdAt.localeCompare(b.createdAt)),
+    [rec],
+  );
+}
+
+/** Todas as conquistas, com o progresso de cada uma. */
+export function useAchievements(): AchievementState[] {
+  const logs = useData((d) => d.logs);
+  const ledger = useData((d) => d.ledger);
+  const agenda = useData((d) => d.agenda);
+  const notes = useData((d) => d.notes);
+  const streak = useStreak();
+  const today = useToday();
+  return useMemo(() => {
+    const saves = streak.protectedDays.filter((day) => day <= addDays(today, -2)).length;
+    const stats = achievementStats({ logs, ledger, agenda, notes }, { best: streak.best, protectedDays: saves });
+    return achievementStates(stats, ledger);
+  }, [logs, ledger, agenda, notes, streak, today]);
 }

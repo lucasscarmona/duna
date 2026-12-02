@@ -1,9 +1,12 @@
 import { CalendarClock, CalendarDays, NotebookPen, Settings, Sun, UserRound, type LucideIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { PixelAvatar } from '../../game/PixelAvatar';
+import { unlockAchievements } from '../../store/actions';
+import { useCharacterLook, useToday, useTotals } from '../../store/hooks';
 import { useData } from '../../store/store';
-import { useTotals } from '../../store/hooks';
+import { toast } from '../../store/toasts';
+import { useSync } from '../../sync/engine';
 import { Celebration } from '../Celebration';
 import { Lockup } from '../Logo';
 import { ProgressBar } from '../ui/controls';
@@ -17,8 +20,42 @@ const NAV: { to: string; label: string; Icon: LucideIcon; end?: boolean }[] = [
   { to: '/personagem', label: 'Personagem', Icon: UserRound },
 ];
 
+/**
+ * Confere as conquistas pouco depois de cada mudança (tarefa marcada, item da
+ * agenda, compra, sincronização) e avisa as novas. Espera a sincronização
+ * terminar para não comemorar o que já foi ganho em outro aparelho.
+ */
+function AchievementWatcher() {
+  const logs = useData((d) => d.logs);
+  const ledger = useData((d) => d.ledger);
+  const agenda = useData((d) => d.agenda);
+  const notes = useData((d) => d.notes);
+  const blocks = useData((d) => d.blocks);
+  const today = useToday();
+  const syncing = useSync((s) => s.status === 'syncing');
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (syncing) return;
+    const timer = window.setTimeout(() => {
+      const unlocked = unlockAchievements();
+      if (!unlocked.length) return;
+      const amber = unlocked.reduce((sum, a) => sum + a.amber, 0);
+      const text =
+        unlocked.length === 1
+          ? `Conquista desbloqueada: ${unlocked[0].name} · +${amber} Âmbar`
+          : `${unlocked.length} conquistas desbloqueadas · +${amber} Âmbar`;
+      toast(text, { tone: 'xp', duration: 6000, action: { label: 'Ver', run: () => navigate('/personagem/conquistas') } });
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [logs, ledger, agenda, notes, blocks, today, syncing, navigate]);
+
+  return null;
+}
+
 function SidebarCharacter() {
   const character = useData((d) => d.character);
+  const look = useCharacterLook();
   const { level, rank, progress } = useTotals();
   return (
     <NavLink
@@ -26,7 +63,7 @@ function SidebarCharacter() {
       className="card flex items-center gap-3 p-3 transition-colors hover:border-linha-forte"
       aria-label={`${character.name}, nível ${level}`}
     >
-      <PixelAvatar look={character.look} variant="bust" className="size-11 shrink-0 rounded-xl" />
+      <PixelAvatar look={look} variant="bust" className="size-11 shrink-0 rounded-xl" />
       <span className="grid min-w-0 flex-1 gap-1">
         <span className="truncate text-[14px] font-semibold">{character.name}</span>
         <span className="flex items-baseline gap-1.5 text-[12px] text-texto-2">
@@ -106,6 +143,7 @@ export function AppShell() {
 
       <Toaster />
       <Celebration />
+      <AchievementWatcher />
     </div>
   );
 }

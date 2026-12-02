@@ -1,3 +1,4 @@
+import { achievementStats, pendingAchievements, type Achievement } from '../domain/achievements';
 import { bossState } from '../domain/agenda';
 import { NAME_MAX } from '../domain/constants';
 import {
@@ -7,6 +8,7 @@ import {
   capAgendaXp,
   computeTotals,
   DAY_BONUS,
+  ledgerId,
   LEVEL_UP_AMBER,
   rankFor,
   statusXp,
@@ -14,6 +16,7 @@ import {
   taskXp,
 } from '../domain/game';
 import { isEmptyNote, TRASH_DAYS } from '../domain/notes';
+import { streakOf } from '../domain/progress';
 import {
   blocksOn,
   clampTiming,
@@ -23,6 +26,14 @@ import {
   planBlockEdit,
   type BlockPatch,
 } from '../domain/routine';
+import {
+  clampRewardPrice,
+  REWARD_TITLE_MAX,
+  SHIELD_MAX,
+  SHIELD_PRICE,
+  shopItem,
+  type ShopSlot,
+} from '../domain/shop';
 import { ROUTINE_TEMPLATES, templateTiming } from '../domain/templates';
 import { canCheck, dayStats, logId, makeLookup } from '../domain/tracking';
 import type {
@@ -45,7 +56,7 @@ import type {
   TaskSnapshot,
   Weekday,
 } from '../domain/types';
-import { logicalDate, nowISO } from '../lib/dates';
+import { addDays, logicalDate, nowISO } from '../lib/dates';
 import { uid } from '../lib/id';
 import { createInitialData, isDunaExport, migrateData } from './initial';
 import { emptySyncMeta, useDuna } from './store';
@@ -66,8 +77,6 @@ export function currentToday(): ISODate {
 /* ------------------------------------------------------------------ */
 /* Extrato de XP                                                       */
 /* ------------------------------------------------------------------ */
-
-export const ledgerId = (source: LedgerSource, sourceId: string) => `xp:${source}:${sourceId}`;
 
 type LedgerInput = Omit<LedgerEntry, 'id' | 'createdAt' | 'updatedAt' | 'deletedAt'>;
 
@@ -400,6 +409,151 @@ export function completeOnboarding(input: {
   updateCharacter({ name: input.characterName, look: input.look });
   applyTemplate(input.templateId, 'replace');
   updateSettings({ displayName: input.displayName.trim().slice(0, NAME_MAX), onboarded: true });
+}
+
+/* ------------------------------------------------------------------ */
+/* Loja, escudos, recompensas pessoais e conquistas                     */
+/* ------------------------------------------------------------------ */
+
+export type ShopResult = { ok: true; sourceId: string } | { ok: false; message: string };
+
+const nf = new Intl.NumberFormat('pt-BR');
+
+/** Confere o saldo antes de gastar. */
+function cannotAfford(price: number): string | null {
+  const { amber } = computeTotals(data().ledger);
+  return amber < price ? `Faltam ${nf.format(price - amber)} Âmbar.` : null;
+}
+
+function spend(source: LedgerSource, sourceId: string, amber: number, label: string): void {
+  mutate((d) => {
+    putLedger(d, { source, sourceId, date: currentToday(), xp: 0, amber: -amber, label, category: null }, nowISO());
+  });
+}
+
+/** Desfaz uma compra ou um resgate (botão "Desfazer" do aviso). */
+export function undoSpend(source: 'loja' | 'escudo' | 'recompensa', sourceId: string): void {
+  mutate((d) => {
+    const now = nowISO();
+    dropLedger(d, source, sourceId, now);
+    if (source === 'loja') {
+      const item = shopItem(sourceId);
+      if (item && d.character.look[item.slot] === item.id) {
+        d.character.look[item.slot] = null;
+        d.character.updatedAt = now;
+      }
+    }
+  });
+}
+
+/** Compra um item do personagem (cada item, uma vez só) e já coloca no personagem. */
+export function buyItem(itemId: string): ShopResult {
+  const item = shopItem(itemId);
+  if (!item) return { ok: false, message: 'Item não encontrado.' };
+  const d = data();
+  if (hasLedger(d, 'loja', item.id)) return { ok: false, message: 'Você já tem esse item.' };
+  if (computeTotals(d.ledger).level < item.minLevel) return { ok: false, message: `Disponível a partir do nível ${item.minLevel}.` };
+  const short = cannotAfford(item.price);
+  if (short) return { ok: false, message: short };
+  spend('loja', item.id, item.price, item.name);
+  equipItem(item.slot, item.id);
+  return { ok: true, sourceId: item.id };
+}
+
+/** Coloca (ou tira, com null) um item comprado. */
+export function equipItem(slot: ShopSlot, itemId: string | null): boolean {
+  if (itemId !== null) {
+    const item = shopItem(itemId);
+    if (!item || item.slot !== slot || !hasLedger(data(), 'loja', item.id)) return false;
+  }
+  updateCharacter({ look: { [slot]: itemId } });
+  return true;
+}
+
+export function buyShield(): ShopResult {
+  const d = data();
+  if (streakOf(d, currentToday()).shieldsLeft >= SHIELD_MAX) {
+    return { ok: false, message: `Você já tem ${SHIELD_MAX} escudos, o máximo.` };
+  }
+  const short = cannotAfford(SHIELD_PRICE);
+  if (short) return { ok: false, message: short };
+  const sourceId = uid();
+  spend('escudo', sourceId, SHIELD_PRICE, 'Escudo da sequência');
+  return { ok: true, sourceId };
+}
+
+export interface RewardInput {
+  title: string;
+  emoji: string;
+  price: number;
+}
+
+export function saveReward(id: ID | null, input: RewardInput): ID {
+  const rewardId = id ?? uid();
+  const now = nowISO();
+  mutate((d) => {
+    const prev = d.rewards[rewardId];
+    d.rewards[rewardId] = {
+      id: rewardId,
+      title: input.title.trim().slice(0, REWARD_TITLE_MAX) || 'Recompensa',
+      emoji: input.emoji || '🎁',
+      price: clampRewardPrice(input.price),
+      createdAt: prev?.createdAt ?? now,
+      updatedAt: now,
+      deletedAt: null,
+    };
+  });
+  return rewardId;
+}
+
+export function deleteReward(id: ID): void {
+  mutate((d) => {
+    const r = d.rewards[id];
+    if (!r || r.deletedAt) return;
+    r.deletedAt = nowISO();
+    r.updatedAt = r.deletedAt;
+  });
+}
+
+export function restoreReward(id: ID): void {
+  mutate((d) => {
+    const r = d.rewards[id];
+    if (!r) return;
+    r.deletedAt = null;
+    r.updatedAt = nowISO();
+  });
+}
+
+/** Troca Âmbar por uma recompensa pessoal. */
+export function redeemReward(id: ID): ShopResult {
+  const r = data().rewards[id];
+  if (!r || r.deletedAt) return { ok: false, message: 'Recompensa não encontrada.' };
+  const short = cannotAfford(r.price);
+  if (short) return { ok: false, message: short };
+  const sourceId = uid();
+  spend('recompensa', sourceId, r.price, `${r.emoji} ${r.title}`);
+  return { ok: true, sourceId };
+}
+
+/**
+ * Registra as conquistas alcançadas que ainda não estão no extrato e devolve
+ * as novas. O id é fixo por conquista: dois aparelhos nunca pagam duas vezes.
+ */
+export function unlockAchievements(): Achievement[] {
+  const d = data();
+  const today = currentToday();
+  const streak = streakOf(d, today);
+  // Escudo que ainda pode voltar (ontem, que dá para marcar) não conta.
+  const saves = streak.protectedDays.filter((day) => day <= addDays(today, -2)).length;
+  const pending = pendingAchievements(achievementStats(d, { best: streak.best, protectedDays: saves }), d.ledger);
+  if (!pending.length) return [];
+  mutate((draft) => {
+    const now = nowISO();
+    for (const a of pending) {
+      putLedger(draft, { source: 'conquista', sourceId: a.id, date: today, xp: 0, amber: a.amber, label: `Conquista: ${a.name}`, category: null }, now);
+    }
+  });
+  return pending;
 }
 
 /* ------------------------------------------------------------------ */

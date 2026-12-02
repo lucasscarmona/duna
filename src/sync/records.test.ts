@@ -83,3 +83,39 @@ describe('sincronização: o que chega', () => {
     expect(applyRemoteRows(d, [remote('notas', 'x', { id: 'x' }), remote('perfil', 'outro', { updatedAt: T1 })], {})).toBe(0);
   });
 });
+
+describe('sincronização: recompensas pessoais (coleção perfil)', () => {
+  const reward = (updatedAt: string, title = 'Série') => ({
+    id: 'r1',
+    title,
+    emoji: '🎬',
+    price: 80,
+    createdAt: T1,
+    updatedAt,
+    deletedAt: null,
+  });
+
+  it('vão como linhas do perfil com prefixo no id', () => {
+    const d = createInitialData();
+    d.rewards.r1 = reward(T1);
+    const row = collectRows(d).find((r) => r.id === 'recompensa:r1')!;
+    expect(row.colecao).toBe('perfil');
+    expect(row.dados).toEqual(d.rewards.r1);
+  });
+
+  it('chegam do servidor e a mais nova vence', () => {
+    const d = createInitialData();
+    d.rewards.r1 = reward(T1, 'Local');
+    const synced: SyncedMap = {};
+    expect(applyRemoteRows(d, [remote('perfil', 'recompensa:r1', reward(T2, 'Remota'))], synced)).toBe(1);
+    expect(d.rewards.r1.title).toBe('Remota');
+    expect(synced['perfil/recompensa:r1']).toBe(T2);
+    expect(applyRemoteRows(d, [remote('perfil', 'recompensa:r1', reward(T1, 'Velha'))], synced)).toBe(0);
+    expect(d.rewards.r1.title).toBe('Remota');
+  });
+
+  it('ignora linhas do perfil que não conhece', () => {
+    const d = createInitialData();
+    expect(applyRemoteRows(d, [remote('perfil', 'futuro:x', { updatedAt: T2 })], {})).toBe(0);
+  });
+});

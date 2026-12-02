@@ -41,6 +41,11 @@ Um app de organização pessoal (rotina por horário, agenda e notas) com um sis
 - **Níveis**: XP acumulado para o nível N = 60 × (N − 1)^1,78. Com ~100 XP/dia: nível 2 no 1º dia, 5 na 1ª semana, 10 em ~1 mês e 50 em ~2 anos.
 - **Âmbar**: 1 a cada 3 XP + 50 por nível alcançado.
 - **Sequência**: dias seguidos com pelo menos 70% da rotina; dias sem tarefas não quebram.
+- **Escudos**: custam 100 Âmbar e dá para guardar no máximo 2. Um dia abaixo de 70% gasta um escudo só se houver sequência em andamento, e o dia protegido fica neutro (não soma nem quebra). Uma falha de vários dias seguidos só é coberta se houver escudo para todos; se não houver, a sequência quebra e os escudos ficam guardados. O uso não é gravado: é calculado a partir das compras (no extrato) e dos registros, então marcar ontem depois devolve o escudo.
+- **Loja**: 14 itens em 4 grupos (chapéus, acessórios, companheiros e cenários), de 120 a 900 Âmbar, alguns liberados pelo nível. Cada item é comprado uma vez (ID determinístico no extrato) e pode ser usado ou tirado à vontade.
+- **Recompensas pessoais**: a pessoa cria as suas (ex.: 1 episódio de série = 80 Âmbar), de 10 a 5.000 Âmbar, e resgata quantas vezes quiser. Cada resgate é uma linha no extrato.
+- **Conquistas**: 23 medalhas (bronze, prata e ouro) em 5 grupos: constância, tarefas, agenda, horas dedicadas e jornada. São calculadas a partir dos dados, nunca se perdem e rendem Âmbar uma vez só (ID determinístico, vale entre aparelhos).
+- **Estatísticas**: semana ou mês com XP por dia, quanto da rotina foi feito em cada dia, tempo por categoria e evolução do XP nas últimas 12 semanas, com tabela para leitor de tela.
 - **Agenda**: XP pela prioridade (10/20/35/50) × tipo (prova e projeto 1,5; entrega 1; compromisso e lembrete 0,5), com teto de 150 XP por dia. Etapas: 3 XP cada. Chefão derrotado no prazo: +20 XP e +20 Âmbar.
 - **Integridade**: um registro por tarefa por dia (ID determinístico), extrato de XP como fonte única, nada de marcar o futuro.
 
@@ -54,7 +59,7 @@ Editar uma tarefa que já tem histórico encerra a versão antiga ontem (`validT
 |---|---|---|
 | 0. Fundação | Estrutura, identidade visual, logo, PWA, CI e publicação | ✅ |
 | 1. MVP local | Personagem, rotina (montar e semana), Hoje, XP, níveis, Âmbar, agenda com prioridade e chefões, notas, backup | ✅ |
-| 2. Nuvem | 2.1 Contas e sincronização ✅ · 2.2 e-mails próprios em português via Resend ✅, política de privacidade e excluir conta ✅, login com Google ✅ · 2.3 lembretes push · 2.4 sequência com escudos, conquistas, loja (itens e recompensas pessoais), estatísticas | Em andamento |
+| 2. Nuvem | 2.1 Contas e sincronização ✅ · 2.2 e-mails próprios em português via Resend ✅, política de privacidade e excluir conta ✅, login com Google ✅ · 2.3 lembretes push · 2.4 escudos de sequência, conquistas, loja (itens e recompensas pessoais) e estatísticas ✅ | Em andamento |
 | 3. Jornada | Mascote, mapa da jornada, missões diárias, modo foco, hábitos sem horário, calendário do mês, exportar .ics | |
 | 4. Social | Amigos, ranking semanal por constância, desafios em grupo | |
 | Futuro | Google Agenda, assistente de IA para montar a rotina, lojas de app | |

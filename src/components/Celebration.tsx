@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { PixelAvatar } from '../game/PixelAvatar';
 import { dismissCelebration } from '../store/actions';
+import { useCharacterLook } from '../store/hooks';
 import { useDuna } from '../store/store';
 import { Button } from './ui/Button';
 
 /** Comemoração de subida de nível. */
 export function Celebration() {
   const celebration = useDuna((s) => s.celebration);
-  const look = useDuna((s) => s.data.character.look);
+  const look = useCharacterLook();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {

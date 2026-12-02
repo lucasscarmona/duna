@@ -1,4 +1,17 @@
-import { CalendarClock, Check, ChevronRight, CloudOff, Ellipsis, Flame, Gem, Minus, NotebookPen, PencilLine, Pin } from 'lucide-react';
+import {
+  CalendarClock,
+  Check,
+  ChevronRight,
+  CloudOff,
+  Ellipsis,
+  Flame,
+  Gem,
+  Minus,
+  NotebookPen,
+  PencilLine,
+  Pin,
+  ShieldCheck,
+} from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { TaskIcon } from '../../components/icons';
@@ -15,7 +28,7 @@ import type { ISODate, RoutineBlock, TaskLog } from '../../domain/types';
 import { PixelAvatar } from '../../game/PixelAvatar';
 import { addDays, formatDuration, formatLongDate, formatMinutes, minutesIntoDay } from '../../lib/dates';
 import { cssVars } from '../../lib/style';
-import { useAgendaItems, useBlocks, useLookup, useNotes, useNow, useStreak, useToday, useTotals } from '../../store/hooks';
+import { useAgendaItems, useBlocks, useCharacterLook, useLookup, useNotes, useNow, useStreak, useToday, useTotals } from '../../store/hooks';
 import { useData } from '../../store/store';
 import { useAuth } from '../../sync/auth';
 import { applyStatus, StatusSheet, type StatusTarget } from '../routine/StatusSheet';
@@ -155,7 +168,7 @@ export function TodayPage() {
   const today = useToday();
   const now = useNow();
   const displayName = useData((d) => d.settings.displayName);
-  const character = useData((d) => d.character);
+  const look = useCharacterLook();
   const ledger = useData((d) => d.ledger);
   const blocks = useBlocks();
   const lookup = useLookup();
@@ -229,7 +242,7 @@ export function TodayPage() {
           </h1>
         </div>
         <Link to="/personagem" className="shrink-0 lg:hidden" aria-label="Ver personagem">
-          <PixelAvatar look={character.look} variant="bust" className="size-12 rounded-2xl border border-linha" />
+          <PixelAvatar look={look} variant="bust" className="size-12 rounded-2xl border border-linha" />
         </Link>
       </header>
 
@@ -258,11 +271,20 @@ export function TodayPage() {
                 {streak.current
                   ? `${streak.current} ${streak.current === 1 ? 'dia seguido' : 'dias seguidos'}`
                   : 'Comece sua sequência hoje'}
+                {streak.shieldsLeft > 0 && (
+                  <span className="ml-0.5 inline-flex items-center gap-0.5 text-oasis" title="Escudos da sequência guardados">
+                    <ShieldCheck size={14} aria-hidden="true" />
+                    {streak.shieldsLeft}
+                    <span className="sr-only">{streak.shieldsLeft === 1 ? 'escudo' : 'escudos'}</span>
+                  </span>
+                )}
               </Chip>
-              <Chip className="text-ouro">
-                <Gem size={15} aria-hidden="true" />
-                {nf.format(totals.amber)} Âmbar
-              </Chip>
+              <Link to="/personagem/loja" aria-label={`${nf.format(totals.amber)} Âmbar. Abrir a loja`}>
+                <Chip className="text-ouro transition-colors hover:border-ouro/50">
+                  <Gem size={15} aria-hidden="true" />
+                  {nf.format(totals.amber)} Âmbar
+                </Chip>
+              </Link>
               <Chip className="text-crepusculo">
                 Hoje <span className="font-game">+{todayXp} XP</span>
               </Chip>
