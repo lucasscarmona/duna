@@ -118,16 +118,16 @@ export function SettingsPage() {
                 ))}
               </select>
             </Field>
-            <Field label="Termina às" htmlFor="cfg-fim">
+            <Field label="Termina às" htmlFor="cfg-fim" hint="Pode passar da meia-noite. Assim as tarefas da madrugada aparecem no fim do dia.">
               <select
                 id="cfg-fim"
                 className="field"
                 value={settings.gridEndHour}
                 onChange={(e) => updateSettings({ gridEndHour: Number(e.target.value) })}
               >
-                {Array.from({ length: 11 }, (_, i) => 14 + i).map((h) => (
+                {Array.from({ length: 17 }, (_, i) => 14 + i).map((h) => (
                   <option key={h} value={h} disabled={h <= settings.gridStartHour + 4}>
-                    {h === 24 ? '24:00' : `${pad(h)}:00`}
+                    {h < 24 ? `${pad(h)}:00` : h === 24 ? '24:00 (meia-noite)' : `${pad(h - 24)}:00 do dia seguinte`}
                   </option>
                 ))}
               </select>

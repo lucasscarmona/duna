@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { TaskIcon } from '../../components/icons';
 import { colorHex } from '../../domain/constants';
-import { DAY_MIN, endMin, layoutColumns, templateSegments } from '../../domain/routine';
+import { DAY_MIN, endMin, layoutColumns, MAX_START, templateSegments, visibleRange } from '../../domain/routine';
 import type { RoutineBlock, Weekday } from '../../domain/types';
 import { formatDuration, formatMinutes, WEEKDAY_LONG, WEEKDAY_SHORT } from '../../lib/dates';
 import { cssVars } from '../../lib/style';
@@ -121,7 +121,7 @@ export function WeekGrid({
       if (target.closest('[data-handle]')) d = { kind: 'resize', block, wd: segWd, end: endMin(block) };
       else d = { kind: 'move', block, fromWd: segWd, wd: segWd, grab: minute - block.startMin, start: block.startMin, movable: !continued };
     } else {
-      const anchor = clamp(floor(minute), 0, DAY_MIN - snap);
+      const anchor = clamp(floor(minute), 0, MAX_START);
       d = { kind: 'create', wd, anchor, current: anchor };
     }
     const touch = e.pointerType === 'touch';
@@ -150,9 +150,9 @@ export function WeekGrid({
     const { wd, minute } = slotAt(e.clientX, e.clientY);
     const d = g.drag;
     let next: Drag;
-    if (d.kind === 'create') next = { ...d, current: clamp(round(minute), 0, DAY_MIN) };
-    else if (d.kind === 'move') next = { ...d, wd, start: clamp(round(minute - d.grab), 0, DAY_MIN - snap) };
-    else next = { ...d, end: clamp(round(minute), d.block.startMin + snap, DAY_MIN) };
+    if (d.kind === 'create') next = { ...d, current: clamp(round(minute), 0, gridEnd) };
+    else if (d.kind === 'move') next = { ...d, wd, start: clamp(round(minute - d.grab), 0, MAX_START) };
+    else next = { ...d, end: clamp(round(minute), d.block.startMin + snap, d.block.startMin + DAY_MIN) };
     g.drag = next;
     setDrag(next);
     if (e.clientY > window.innerHeight - 70) window.scrollBy(0, 14);
@@ -185,8 +185,10 @@ export function WeekGrid({
 
   const top = (m: number) => (clamp(m, gridStart, gridEnd) - gridStart) * PX;
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
-  const lineWd = nowMin >= DAY_MIN ? ((todayWd % 7) + 1) as Weekday : todayWd;
-  const lineMin = nowMin % DAY_MIN;
+  // De madrugada (antes da virada do dia), a linha fica no fim da coluna de hoje se a grade chegar lá.
+  const lineWd = nowMin >= DAY_MIN && nowMin > gridEnd ? (((todayWd % 7) + 1) as Weekday) : todayWd;
+  const lineMin = lineWd === todayWd ? nowMin : nowMin - DAY_MIN;
+  const showMidnight = gridStart < DAY_MIN && gridEnd > DAY_MIN;
 
   return (
     <div className="card overflow-hidden">
@@ -221,7 +223,7 @@ export function WeekGrid({
           {hours.map((h) => (
             <span
               key={h}
-              className="absolute right-2 -translate-y-1/2 text-[11px] text-texto-3 tabular-nums first:translate-y-0"
+              className={`absolute right-2 -translate-y-1/2 text-[11px] tabular-nums first:translate-y-0 ${h >= 24 ? 'text-ouro/80' : 'text-texto-3'}`}
               style={{ top: (h * 60 - gridStart) * PX + (h === startHour ? 2 : 0) }}
             >
               {formatMinutes(h * 60)}
@@ -230,11 +232,21 @@ export function WeekGrid({
         </div>
 
         {weekdays.map((wd) => {
-          const segs = templateSegments(blocks, wd).filter((s) => s.end > gridStart && s.start < gridEnd);
+          const segs = templateSegments(blocks, wd).flatMap((s) => {
+            const r = visibleRange(s, gridStart, gridEnd);
+            return r ? [{ ...s, ...r }] : [];
+          });
           const placed = layoutColumns(segs);
           return (
             <div key={wd} className="grid-lines relative border-l border-linha" style={cssVars({ '--hour': `${HOUR_PX}px` })}>
               {wd === todayWd && <div className="pointer-events-none absolute inset-0 bg-ouro/[0.035]" />}
+              {showMidnight && (
+                <div
+                  className="pointer-events-none absolute inset-x-0 border-t border-dashed border-ouro/45"
+                  style={{ top: top(DAY_MIN) }}
+                  title="Meia-noite: daqui para baixo ainda conta como este dia"
+                />
+              )}
               {placed.map(({ item: seg, col, cols }) => {
                 const b = seg.block;
                 const hiddenByDrag = drag?.kind === 'move' && drag.block.id === b.id && drag.movable;
@@ -270,7 +282,7 @@ export function WeekGrid({
                       <span className="truncate">{b.title}</span>
                     </div>
                     {h >= 36 && <div className="pointer-events-none relative truncate text-[11px] text-texto-2">{range}</div>}
-                    {!seg.continued && endMin(b) <= DAY_MIN && (
+                    {!seg.continued && endMin(b) <= gridEnd && (
                       <div data-handle className="absolute inset-x-0 bottom-0 z-10 h-2.5 cursor-ns-resize" aria-hidden="true">
                         <div className="mx-auto mt-1 h-[3px] w-6 rounded-full bg-[var(--c)] opacity-0 transition-opacity group-hover:opacity-60" />
                       </div>
@@ -297,7 +309,7 @@ export function WeekGrid({
                   className="tint-strong pointer-events-none absolute inset-x-1 z-10 rounded-[9px] px-1.5 py-1 shadow-[0_10px_24px_-8px_rgb(0_0_0/0.7)]"
                   style={cssVars(
                     { '--c': colorHex(drag.block.color) },
-                    { top: top(drag.start), height: Math.max(top(Math.min(drag.start + drag.block.durationMin, DAY_MIN)) - top(drag.start), 20) },
+                    { top: top(drag.start), height: Math.max(top(drag.start + drag.block.durationMin) - top(drag.start), 20) },
                   )}
                 >
                   <div className="truncate text-[12px] font-semibold">{drag.block.title}</div>
