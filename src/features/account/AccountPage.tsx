@@ -1,6 +1,7 @@
 import { ChevronLeft, CircleCheck, Cloud, CloudOff, LoaderCircle, LogOut, MailCheck, RefreshCw, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { GoogleLogo } from '../../components/GoogleLogo';
 import { Lockup } from '../../components/Logo';
 import { Button } from '../../components/ui/Button';
 import { Field, PasswordInput, Segmented } from '../../components/ui/controls';
@@ -15,6 +16,7 @@ import {
   sendPasswordReset,
   setNewPassword,
   signIn,
+  signInWithGoogle,
   signOutFromAccount,
   signUp,
   useAuth,
@@ -54,6 +56,39 @@ function Notice({ tone, children }: { tone: 'ok' | 'error' | 'info'; children: R
     <p role={tone === 'error' ? 'alert' : 'status'} className={`rounded-xl border p-3 text-[14px] ${cls}`}>
       {children}
     </p>
+  );
+}
+
+/** Botão no padrão do Google para tema escuro. Leva para o Google e volta já logado. */
+function GoogleButton() {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const go = async () => {
+    setError('');
+    clearAuthNotice();
+    setBusy(true);
+    try {
+      await signInWithGoogle(); // o navegador sai da página aqui
+    } catch (err) {
+      setError(authErrorMessage(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="grid gap-2">
+      <button
+        type="button"
+        onClick={() => void go()}
+        disabled={busy}
+        className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#8e918f] bg-[#131314] px-4 text-[14.5px] font-medium text-[#e3e3e3] transition-colors hover:bg-[#1f1f21] disabled:opacity-60"
+      >
+        {busy ? <LoaderCircle size={18} className="animate-spin" /> : <GoogleLogo size={18} />}
+        Continuar com o Google
+      </button>
+      {error && <Notice tone="error">{error}</Notice>}
+    </div>
   );
 }
 
@@ -215,6 +250,12 @@ function SignInForm({ notice }: { notice: AuthNotice | null }) {
         <p className="text-[14.5px] text-texto-2">
           Com uma conta, sua rotina, agenda, notas e personagem ficam salvos na nuvem e aparecem em qualquer aparelho. É grátis.
         </p>
+      </div>
+      <GoogleButton />
+      <div className="flex items-center gap-3 text-[12.5px] text-texto-3">
+        <span className="h-px flex-1 bg-linha" aria-hidden="true" />
+        ou com e-mail
+        <span className="h-px flex-1 bg-linha" aria-hidden="true" />
       </div>
       <Segmented
         label="Entrar ou criar conta"

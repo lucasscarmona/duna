@@ -18,7 +18,7 @@
 - **Notas**: blocos de nota com emoji, cor, etiquetas, nota fixada, busca, checklist e lixeira de 30 dias.
 - **Personagem**: pixel art customizável (pele, cabelo, túnica, lenço), níveis, títulos por faixa de nível, atributos por área da vida e extrato de XP.
 - **Configurações**: hora em que o dia vira, início da semana, grade da rotina, menos animações e backup (baixar e restaurar).
-- **Conta na nuvem**: criar conta com e-mail e senha, entrar, recuperar a senha e sair. Os e-mails de confirmação e de nova senha saem em português por `nao-responda@meuduna.com`. Dá para confirmar pelo celular: a tela onde a conta foi criada entra sozinha. A própria pessoa pode excluir a conta e todos os dados. Os dados sincronizam entre aparelhos e funcionam offline: as mudanças são enviadas quando a internet volta.
+- **Conta na nuvem**: criar conta com e-mail e senha ou com o Google, entrar, recuperar a senha e sair. Os e-mails de confirmação e de nova senha saem em português por `nao-responda@meuduna.com`. Dá para confirmar pelo celular: a tela onde a conta foi criada entra sozinha. A própria pessoa pode excluir a conta e todos os dados. Os dados sincronizam entre aparelhos e funcionam offline: as mudanças são enviadas quando a internet volta.
 - **Privacidade**: política em [meuduna.com/privacidade](https://meuduna.com/privacidade/), seguindo a LGPD.
 - **PWA**: instala no celular e no computador e funciona offline.
 
