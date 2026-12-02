@@ -18,7 +18,7 @@
 - **Notas**: blocos de nota com emoji, cor, etiquetas, nota fixada, busca, checklist e lixeira de 30 dias.
 - **Personagem**: pixel art customizável (pele, cabelo, túnica, lenço), níveis, títulos por faixa de nível, atributos por área da vida e extrato de XP.
 - **Configurações**: hora em que o dia vira, início da semana, grade da rotina, menos animações e backup (baixar e restaurar).
-- **Conta na nuvem**: criar conta com e-mail e senha, entrar, recuperar a senha e sair. Os e-mails de confirmação e de nova senha saem em português por `nao-responda@meuduna.com`, e o link funciona em qualquer aparelho. Os dados sincronizam entre aparelhos e funcionam offline: as mudanças são enviadas quando a internet volta.
+- **Conta na nuvem**: criar conta com e-mail e senha, entrar, recuperar a senha e sair. Os e-mails de confirmação e de nova senha saem em português por `nao-responda@meuduna.com`. Dá para confirmar pelo celular: a tela onde a conta foi criada entra sozinha. Os dados sincronizam entre aparelhos e funcionam offline: as mudanças são enviadas quando a internet volta.
 - **PWA**: instala no celular e no computador e funciona offline.
 
 Os dados ficam no aparelho (IndexedDB) e, com conta, também no Supabase. A sincronização usa "última alteração vence" por item.

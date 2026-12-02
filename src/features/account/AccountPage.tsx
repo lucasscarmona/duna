@@ -1,4 +1,4 @@
-import { ChevronLeft, Cloud, CloudOff, LoaderCircle, LogOut, RefreshCw, TriangleAlert } from 'lucide-react';
+import { ChevronLeft, CircleCheck, Cloud, CloudOff, LoaderCircle, LogOut, MailCheck, RefreshCw, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lockup } from '../../components/Logo';
@@ -8,6 +8,8 @@ import { useData } from '../../store/store';
 import {
   authErrorMessage,
   clearAuthNotice,
+  CONFIRMED_TEXT,
+  isEmailNotConfirmed,
   resendConfirmation,
   sendPasswordReset,
   setNewPassword,
@@ -18,6 +20,7 @@ import {
   type AuthNotice,
 } from '../../sync/auth';
 import { clearLocalAfterSignOut, flushBeforeSignOut, syncNow, useSync } from '../../sync/engine';
+import { useWaitForConfirmation, type PendingCredentials } from './useWaitForConfirmation';
 
 const MIN_PASSWORD = 8;
 
@@ -53,6 +56,53 @@ function Notice({ tone, children }: { tone: 'ok' | 'error' | 'info'; children: R
   );
 }
 
+/** Conta criada: esperando o e-mail ser confirmado (aqui ou em outro aparelho). */
+function WaitingConfirmation({
+  email,
+  busy,
+  error,
+  info,
+  onResend,
+  onCancel,
+}: {
+  email: string;
+  busy: boolean;
+  error: string;
+  info: string;
+  onResend: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="grid gap-5">
+      <div className="grid gap-3">
+        <span className="grid size-12 place-items-center rounded-2xl bg-ouro/12 text-ouro">
+          <MailCheck size={24} aria-hidden="true" />
+        </span>
+        <h1 className="text-[26px] font-semibold">Confirme seu e-mail</h1>
+        <p className="text-[15px] text-texto-2">
+          Enviamos um link para <strong className="break-all text-texto">{email}</strong>. Olhe também no spam.
+        </p>
+        <p className="text-[15px] text-texto-2">
+          Pode abrir no celular. Assim que você confirmar, <strong className="text-texto">esta tela entra sozinha</strong>.
+        </p>
+      </div>
+      <p className="inline-flex items-center gap-2 text-[14px] text-texto-3" role="status">
+        <LoaderCircle size={16} className="animate-spin" /> Esperando a confirmação…
+      </p>
+      {error && <Notice tone="error">{error}</Notice>}
+      {info && <Notice tone="ok">{info}</Notice>}
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <button type="button" onClick={onResend} disabled={busy} className="text-[14px] text-ouro hover:underline disabled:opacity-50">
+          Reenviar e-mail
+        </button>
+        <button type="button" onClick={onCancel} className="text-[14px] text-texto-2 hover:text-texto hover:underline">
+          Usar outro e-mail
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function SignInForm({ notice }: { notice: AuthNotice | null }) {
   const navigate = useNavigate();
   const [mode, setMode] = useState<'entrar' | 'criar'>('entrar');
@@ -61,14 +111,30 @@ function SignInForm({ notice }: { notice: AuthNotice | null }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
-  /** Conta criada mas ainda não confirmada: dá para pedir o e-mail de novo. */
-  const [unconfirmed, setUnconfirmed] = useState(false);
-  const offerResend = mode === 'entrar' && (unconfirmed || !!notice?.offerResend);
+  /** Conta criada mas ainda não confirmada: esta tela espera a confirmação. */
+  const [waiting, setWaiting] = useState<PendingCredentials | null>(null);
+
+  useWaitForConfirmation(
+    waiting,
+    () => {
+      useAuth.setState({ notice: { tone: 'ok', text: CONFIRMED_TEXT } });
+      void syncNow();
+    },
+    (err) => {
+      setWaiting(null);
+      setError(authErrorMessage(err));
+    },
+  );
 
   const reset = () => {
     setError('');
     setInfo('');
     clearAuthNotice();
+  };
+
+  const startWaiting = () => {
+    setWaiting({ email: email.trim(), password });
+    setMode('entrar');
   };
 
   const submit = async (e: FormEvent) => {
@@ -84,20 +150,15 @@ function SignInForm({ notice }: { notice: AuthNotice | null }) {
         navigate('/', { replace: true });
       } else {
         const needsConfirmation = await signUp(email, password);
-        if (needsConfirmation) {
-          setInfo(
-            `Enviamos um link de confirmação para ${email.trim()} (olhe também no spam). Ao tocar em "Confirmar e-mail", o Duna abre já com a sua conta. Se confirmar em outro aparelho, entre aqui depois para trazer os dados deste.`,
-          );
-          setUnconfirmed(true);
-          setMode('entrar');
-        } else {
+        if (needsConfirmation) startWaiting();
+        else {
           await syncNow();
           navigate('/', { replace: true });
         }
       }
     } catch (err) {
-      if (/email not confirmed/i.test(err instanceof Error ? err.message : '')) setUnconfirmed(true);
-      setError(authErrorMessage(err));
+      if (isEmailNotConfirmed(err)) startWaiting();
+      else setError(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -105,11 +166,12 @@ function SignInForm({ notice }: { notice: AuthNotice | null }) {
 
   const resend = async () => {
     reset();
-    if (!email.trim()) return setError('Digite seu e-mail acima e clique de novo em "Reenviar e-mail de confirmação".');
+    const to = waiting?.email ?? email.trim();
+    if (!to) return setError('Digite seu e-mail acima e clique de novo em "Reenviar e-mail de confirmação".');
     setBusy(true);
     try {
-      await resendConfirmation(email);
-      setInfo(`Se a conta de ${email.trim()} ainda não foi confirmada, enviamos um novo link. Olhe também a caixa de spam.`);
+      await resendConfirmation(to);
+      setInfo(`Enviamos um novo link para ${to}. Olhe também a caixa de spam.`);
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
@@ -123,13 +185,30 @@ function SignInForm({ notice }: { notice: AuthNotice | null }) {
     setBusy(true);
     try {
       await sendPasswordReset(email);
-      setInfo('Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Abra o link neste mesmo navegador.');
+      setInfo('Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha.');
     } catch (err) {
       setError(authErrorMessage(err));
     } finally {
       setBusy(false);
     }
   };
+
+  if (waiting) {
+    return (
+      <WaitingConfirmation
+        email={waiting.email}
+        busy={busy}
+        error={error}
+        info={info}
+        onResend={() => void resend()}
+        onCancel={() => {
+          setWaiting(null);
+          setPassword('');
+          reset();
+        }}
+      />
+    );
+  }
 
   return (
     <div className="grid gap-5">
@@ -185,7 +264,7 @@ function SignInForm({ notice }: { notice: AuthNotice | null }) {
             <button type="button" onClick={forgot} disabled={busy} className="text-[14px] text-ouro hover:underline disabled:opacity-50">
               Esqueci minha senha
             </button>
-            {offerResend && (
+            {notice?.offerResend && (
               <button type="button" onClick={resend} disabled={busy} className="text-[14px] text-ouro hover:underline disabled:opacity-50">
                 Reenviar e-mail de confirmação
               </button>
@@ -196,6 +275,27 @@ function SignInForm({ notice }: { notice: AuthNotice | null }) {
       <p className="text-[12.5px] text-texto-3">
         O que você já tem neste aparelho vai junto para a conta. Seus dados ficam protegidos: só você consegue ver.
       </p>
+    </div>
+  );
+}
+
+/** O link de confirmação foi aberto neste aparelho (sem entrar na conta aqui). */
+function EmailConfirmed({ onSignInHere }: { onSignInHere: () => void }) {
+  return (
+    <div className="grid gap-5">
+      <div className="grid gap-3">
+        <span className="grid size-12 place-items-center rounded-2xl bg-oasis/14 text-oasis">
+          <CircleCheck size={26} aria-hidden="true" />
+        </span>
+        <h1 className="text-[26px] font-semibold">E-mail confirmado!</h1>
+        <p className="text-[15px] text-texto-2">
+          Pode fechar esta página e voltar para o Duna onde você criou a conta: <strong className="text-texto">ele entra sozinho</strong>.
+        </p>
+        <p className="text-[14px] text-texto-3">Fechou aquela tela? Sem problema: é só entrar com seu e-mail e senha.</p>
+      </div>
+      <Button variant="ghost" className="justify-self-start" onClick={onSignInHere}>
+        Entrar neste aparelho
+      </Button>
     </div>
   );
 }
@@ -354,6 +454,13 @@ export function AccountPage() {
     return (
       <Shell>
         <NewPasswordForm />
+      </Shell>
+    );
+  }
+  if (!user && notice?.emailConfirmed) {
+    return (
+      <Shell>
+        <EmailConfirmed onSignInHere={clearAuthNotice} />
       </Shell>
     );
   }
