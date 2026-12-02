@@ -14,6 +14,8 @@ import { cssVars } from '../../lib/style';
 import { completeOnboarding } from '../../store/actions';
 import { requestPersistentStorage } from '../../store/storage';
 import { useData } from '../../store/store';
+import { useAuth } from '../../sync/auth';
+import { useSync } from '../../sync/engine';
 import { CharacterCustomizer } from '../character/CharacterCustomizer';
 
 const STEPS = ['Boas-vindas', 'Seu nome', 'Personagem', 'Rotina', 'Pronto'];
@@ -27,6 +29,8 @@ export function Onboarding() {
   const [characterName, setCharacterName] = useState('');
   const [look, setLook] = useState<CharacterLook>(savedLook);
   const [templateId, setTemplateId] = useState('estudante');
+  const user = useAuth((s) => s.user);
+  const synced = useSync((s) => s.lastSyncAt !== null);
 
   if (onboarded) return <Navigate to="/" replace />;
 
@@ -86,12 +90,23 @@ export function Onboarding() {
                 );
               })}
             </ul>
-            <p className="text-[14px] text-texto-2">
-              Já usa o Duna em outro aparelho?{' '}
-              <Link to="/conta" className="font-semibold text-ouro hover:underline">
-                Entrar na sua conta
-              </Link>
-            </p>
+            {user ? (
+              <div className="card grid gap-1.5 border-brisa/40 p-4 text-[14px]" role="status">
+                <strong>Você está na conta {user.email}, mas ela ainda não tem dados na nuvem.</strong>
+                <span className="text-texto-2">
+                  {synced
+                    ? 'Se você já usa o Duna em outro aparelho, abra o Duna nele e entre nesta mesma conta: os dados sobem e este aparelho recebe tudo sozinho, sem precisar continuar aqui. Se este é seu primeiro aparelho, é só começar.'
+                    : 'Buscando seus dados na nuvem…'}
+                </span>
+              </div>
+            ) : (
+              <p className="text-[14px] text-texto-2">
+                Já usa o Duna em outro aparelho?{' '}
+                <Link to="/conta" className="font-semibold text-ouro hover:underline">
+                  Entrar na sua conta
+                </Link>
+              </p>
+            )}
           </section>
         )}
 

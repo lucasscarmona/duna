@@ -66,7 +66,9 @@ function SignInForm() {
       } else {
         const needsConfirmation = await signUp(email, password);
         if (needsConfirmation) {
-          setInfo(`Enviamos um link de confirmação para ${email.trim()}. Abra o e-mail, confirme e depois volte aqui para entrar.`);
+          setInfo(
+            `Enviamos um link de confirmação para ${email.trim()}. Confirme e depois entre aqui com seu e-mail e senha: os dados de cada aparelho só vão para a conta quando você entra nele.`,
+          );
           setMode('entrar');
         } else {
           await syncNow();
