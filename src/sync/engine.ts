@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { createInitialData } from '../store/initial';
 import { emptySyncMeta, useDuna } from '../store/store';
-import { onAuthChange, useAuth, type AuthUser } from './auth';
+import { onAuthChange, signOutFromAccount, useAuth, type AuthUser } from './auth';
 import { getClient } from './client';
 import { applyRemoteRows, dirtyRows, rowKey, yieldToAccount, type RemoteRow } from './records';
 
@@ -176,6 +176,18 @@ export function clearLocalAfterSignOut(): void {
     s.celebration = null;
   });
   useSync.setState({ status: 'idle', lastSyncAt: null, error: null, pending: 0 });
+}
+
+/** Exclui a conta e todos os dados dela, na nuvem e neste aparelho. Não tem volta. */
+export async function deleteAccount(): Promise<void> {
+  const { error } = await getClient().rpc('excluir_minha_conta');
+  if (error) throw error;
+  try {
+    await signOutFromAccount();
+  } catch {
+    // A sessão já não existe no servidor; o login salvo aqui é apagado do mesmo jeito.
+  }
+  clearLocalAfterSignOut();
 }
 
 /** Apaga todos os dados da conta na nuvem. */

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Lockup } from '../../components/Logo';
 import { Button } from '../../components/ui/Button';
 import { Field, PasswordInput, Segmented } from '../../components/ui/controls';
+import { PRIVACY_URL } from '../../lib/links';
 import { useData } from '../../store/store';
 import {
   authErrorMessage,
@@ -19,7 +20,7 @@ import {
   useAuth,
   type AuthNotice,
 } from '../../sync/auth';
-import { clearLocalAfterSignOut, flushBeforeSignOut, syncNow, useSync } from '../../sync/engine';
+import { clearLocalAfterSignOut, deleteAccount, flushBeforeSignOut, syncNow, useSync } from '../../sync/engine';
 import { useWaitForConfirmation, type PendingCredentials } from './useWaitForConfirmation';
 
 const MIN_PASSWORD = 8;
@@ -268,7 +269,12 @@ function SignInForm({ notice }: { notice: AuthNotice | null }) {
         )}
       </form>
       <p className="text-[12.5px] text-texto-3">
-        O que você já tem neste aparelho vai junto para a conta. Seus dados ficam protegidos: só você consegue ver.
+        O que você já tem neste aparelho vai junto para a conta. Seus dados ficam protegidos: só você consegue ver. Ao criar uma
+        conta, você concorda com a{' '}
+        <a href={PRIVACY_URL} target="_blank" rel="noopener" className="text-texto-2 underline hover:text-texto">
+          política de privacidade
+        </a>
+        .
       </p>
     </div>
   );
@@ -422,7 +428,97 @@ function AccountPanel({ email }: { email: string }) {
       <p className="text-[12.5px] text-texto-3">
         Ao sair, os dados deste aparelho são apagados daqui, mas continuam guardados na sua conta. É só entrar de novo para vê-los.
       </p>
+      <DeleteAccount />
     </div>
+  );
+}
+
+const DELETE_WORD = 'EXCLUIR';
+
+/** Excluir a conta (LGPD): pede para digitar EXCLUIR antes, porque não tem volta. */
+function DeleteAccount() {
+  const navigate = useNavigate();
+  const onboarded = useData((d) => d.settings.onboarded);
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const confirmed = typed.trim().toUpperCase() === DELETE_WORD;
+
+  const close = () => {
+    setOpen(false);
+    setTyped('');
+    setError('');
+  };
+
+  const confirm = async () => {
+    if (!confirmed) return;
+    setBusy(true);
+    setError('');
+    try {
+      await deleteAccount();
+      navigate('/boas-vindas', { replace: true });
+    } catch (err) {
+      setError(authErrorMessage(err));
+      setBusy(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <div className="border-t border-linha pt-4">
+        <button type="button" onClick={() => setOpen(true)} className="text-[14px] text-brasa hover:underline">
+          Excluir minha conta
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <section className="card grid gap-3 border-brasa/45 p-4" aria-labelledby="excluir-titulo">
+      <h2 id="excluir-titulo" className="text-[17px] font-semibold">
+        Excluir minha conta
+      </h2>
+      <p className="text-[14px] text-texto-2">
+        Isso apaga sua conta e tudo o que está nela (rotina, histórico, agenda, notas, personagem e XP) na nuvem e neste aparelho.{' '}
+        <strong className="text-texto">Não tem como desfazer.</strong>
+      </p>
+      {onboarded && (
+        <p className="text-[14px] text-texto-2">
+          Quer guardar uma cópia? Baixe o backup em{' '}
+          <Link to="/configuracoes" className="text-ouro hover:underline">
+            Configurações
+          </Link>{' '}
+          antes.
+        </p>
+      )}
+      <Field label={`Para confirmar, digite ${DELETE_WORD}`} htmlFor="excluir-confirmacao">
+        <input
+          id="excluir-confirmacao"
+          className="field"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && void confirm()}
+        />
+      </Field>
+      {error && <Notice tone="error">{error}</Notice>}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          variant="danger"
+          disabled={!confirmed || busy}
+          icon={busy ? <LoaderCircle size={16} className="animate-spin" /> : undefined}
+          onClick={() => void confirm()}
+        >
+          Excluir conta para sempre
+        </Button>
+        <Button variant="ghost" disabled={busy} onClick={close}>
+          Cancelar
+        </Button>
+      </div>
+    </section>
   );
 }
 

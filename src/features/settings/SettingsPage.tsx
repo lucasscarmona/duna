@@ -12,6 +12,7 @@ import { toast } from '../../store/toasts';
 import { useAuth } from '../../sync/auth';
 import { deleteCloudData } from '../../sync/engine';
 import { SyncStatusLine } from '../account/AccountPage';
+import { PRIVACY_URL } from '../../lib/links';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -252,6 +253,14 @@ export function SettingsPage() {
             className="inline-flex items-center gap-1.5 text-[14px] text-ouro hover:underline"
           >
             Código no GitHub <ExternalLink size={14} aria-hidden="true" />
+          </a>
+          <a
+            href={PRIVACY_URL}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center gap-1.5 text-[14px] text-ouro hover:underline"
+          >
+            Política de privacidade <ExternalLink size={14} aria-hidden="true" />
           </a>
         </Section>
       </div>

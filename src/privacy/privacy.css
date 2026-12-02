@@ -1,0 +1,70 @@
+.politica h2 {
+  margin-top: 2.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-texto);
+}
+.politica h3 {
+  margin-top: 1.25rem;
+  margin-bottom: 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-texto);
+}
+.politica p,
+.politica li {
+  color: var(--color-texto-2);
+  line-height: 1.7;
+}
+.politica p + p {
+  margin-top: 0.75rem;
+}
+.politica ul {
+  margin-top: 0.5rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.politica li + li {
+  margin-top: 0.35rem;
+}
+.politica li::marker {
+  color: var(--color-ouro);
+}
+.politica strong {
+  color: var(--color-texto);
+  font-weight: 600;
+}
+.politica a {
+  color: var(--color-ouro);
+  text-underline-offset: 3px;
+}
+.politica a:hover {
+  text-decoration: underline;
+}
+.politica table {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.politica th,
+.politica td {
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--color-linha);
+  text-align: left;
+  vertical-align: top;
+}
+.politica th {
+  color: var(--color-texto-3);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.politica td {
+  color: var(--color-texto-2);
+}
+.politica td:first-child {
+  color: var(--color-texto);
+}

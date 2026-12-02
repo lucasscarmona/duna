@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -12,6 +13,15 @@ export default defineConfig({
   base,
   define: {
     __APP_VERSION__: JSON.stringify(`v${pkg.version}`),
+  },
+  build: {
+    rollupOptions: {
+      // O app e a página estática da política de privacidade (/privacidade/).
+      input: {
+        app: fileURLToPath(new URL('./index.html', import.meta.url)),
+        privacidade: fileURLToPath(new URL('./privacidade/index.html', import.meta.url)),
+      },
+    },
   },
   plugins: [
     react(),
@@ -42,6 +52,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         navigateFallback: 'index.html',
+        // A política de privacidade é uma página própria, não uma tela do app.
+        navigateFallbackDenylist: [/\/privacidade(\/|$)/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
