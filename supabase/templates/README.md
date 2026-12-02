@@ -16,10 +16,11 @@ Os botões apontam direto para o app, com o token na busca:
 - `https://meuduna.com/?token_hash={{ .TokenHash }}&type=email` confirma o cadastro;
 - `https://meuduna.com/?token_hash={{ .TokenHash }}&type=recovery` abre a tela de nova senha.
 
-O app lê o token (`src/sync/authLink.ts`), tira ele do endereço e chama `verifyOtp` (`src/sync/auth.ts`). Por isso:
+O app lê o token (`src/sync/authLink.ts`), tira ele do endereço e chama `verifyOtp` (`src/sync/auth.ts`):
 
-- o link funciona em qualquer aparelho ou navegador, não só onde a conta foi criada;
-- robôs que "pré-abrem" links de e-mail não gastam o token, porque não rodam o app;
-- link expirado ou já usado mostra um aviso em português na tela da conta, com o botão de reenviar a confirmação.
+- **Confirmar cadastro** só confirma o e-mail e mostra "E-mail confirmado!", sem entrar na conta no aparelho onde o link foi aberto. Quem entra é a tela onde a conta foi criada: ela fica esperando e entra sozinha (`src/features/account/useWaitForConfirmation.ts`). Se essa tela foi fechada, é só entrar com e-mail e senha.
+- **Nova senha** entra na conta no aparelho onde o link foi aberto e mostra a tela de criar a senha.
+- Os links funcionam em qualquer aparelho ou navegador, e robôs que "pré-abrem" links de e-mail não gastam o token, porque não rodam o app.
+- Link expirado ou já usado mostra um aviso em português na tela da conta, com o botão de reenviar a confirmação.
 
 Se o domínio mudar, troque `https://meuduna.com` nos dois arquivos. Publique o app antes de colar modelos novos: um link que o app ainda não entende não confirma nada.

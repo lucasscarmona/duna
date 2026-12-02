@@ -1,6 +1,7 @@
+import { createClient } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { parseAuthLink, type AuthLink, type AuthLinkType } from './authLink';
-import { getClient, siteUrl } from './client';
+import { getClient, siteUrl, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './client';
 
 export interface AuthUser {
   id: string;
@@ -12,7 +13,11 @@ export interface AuthNotice {
   text: string;
   /** Mostra o botão para reenviar o e-mail de confirmação. */
   offerResend?: boolean;
+  /** O link de confirmação foi aberto aqui e o e-mail foi confirmado. */
+  emailConfirmed?: boolean;
 }
+
+export const CONFIRMED_TEXT = 'E-mail confirmado! Sua conta está pronta e o que você fizer no Duna fica salvo na nuvem.';
 
 interface AuthState {
   /** A sessão salva já foi verificada. */
@@ -91,7 +96,25 @@ function linkErrorNotice(type: AuthLinkType | null, error: unknown): AuthNotice 
   return { tone: 'error', text: authErrorMessage(error) };
 }
 
-/** Troca o token do link por uma sessão. Funciona em qualquer aparelho. */
+/**
+ * Só confirma o e-mail, sem entrar na conta neste aparelho: quem entra é a tela
+ * onde a conta foi criada (ela fica esperando a confirmação). A sessão que a
+ * confirmação gera fica num cliente à parte, só na memória, e é descartada.
+ */
+async function confirmEmailOnly(tokenHash: string): Promise<void> {
+  const temp = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'duna-auth-confirmacao' },
+  });
+  const { error } = await temp.auth.verifyOtp({ token_hash: tokenHash, type: 'email' });
+  if (error) throw error;
+  try {
+    await temp.auth.signOut({ scope: 'local' });
+  } catch {
+    // Sem problema: essa sessão nunca foi salva.
+  }
+}
+
+/** Abre o link do e-mail: confirma o cadastro ou entra para criar uma nova senha. */
 async function openAuthLink(link: AuthLink): Promise<void> {
   if (link.kind === 'error') {
     useAuth.setState({ notice: linkErrorNotice(null, `${link.code} ${link.description}`) });
@@ -99,14 +122,14 @@ async function openAuthLink(link: AuthLink): Promise<void> {
   }
   useAuth.setState({ verifyingLink: true, notice: null });
   try {
-    const client = getClient();
-    await client.auth.getSession(); // espera o login salvo carregar
-    const { error } = await client.auth.verifyOtp({ token_hash: link.tokenHash, type: link.type });
-    if (error) throw error;
     if (link.type === 'email') {
-      useAuth.setState({
-        notice: { tone: 'ok', text: 'E-mail confirmado! Sua conta está pronta e o que você fizer no Duna fica salvo na nuvem.' },
-      });
+      await confirmEmailOnly(link.tokenHash);
+      useAuth.setState({ notice: { tone: 'ok', text: CONFIRMED_TEXT, emailConfirmed: true } });
+    } else {
+      const client = getClient();
+      await client.auth.getSession(); // espera o login salvo carregar
+      const { error } = await client.auth.verifyOtp({ token_hash: link.tokenHash, type: 'recovery' });
+      if (error) throw error;
     }
   } catch (e) {
     useAuth.setState({ notice: linkErrorNotice(link.type, e) });
@@ -153,6 +176,10 @@ export async function signUp(email: string, password: string): Promise<boolean> 
     throw new Error('User already registered');
   }
   return !data.session;
+}
+
+export function isEmailNotConfirmed(error: unknown): boolean {
+  return /email not confirmed/i.test(error instanceof Error ? error.message : '');
 }
 
 /** Envia de novo o e-mail de confirmação (se a conta ainda não foi confirmada). */
