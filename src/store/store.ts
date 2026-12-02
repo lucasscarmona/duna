@@ -13,23 +13,40 @@ export interface Celebration {
   amber: number;
 }
 
+/** Controle da sincronização com a conta na nuvem. */
+export interface SyncMeta {
+  /** Conta à qual os dados deste aparelho pertencem (null = ainda não sincronizou). */
+  userId: string | null;
+  /** Carimbo do servidor da última mudança recebida. */
+  lastPulledAt: string | null;
+  /** `${colecao}/${id}` → updatedAt que o servidor já tem. */
+  synced: Record<string, string>;
+}
+
+export const emptySyncMeta = (): SyncMeta => ({ userId: null, lastPulledAt: null, synced: {} });
+
 export interface DunaState {
   data: DunaData;
+  sync: SyncMeta;
   /** Comemoração de subida de nível pendente (não é salva). */
   celebration: Celebration | null;
 }
 
 export const useDuna = create<DunaState>()(
   persist(
-    immer(() => ({ data: createInitialData(), celebration: null as Celebration | null })),
+    immer(() => ({ data: createInitialData(), sync: emptySyncMeta(), celebration: null as Celebration | null })),
     {
       name: 'duna',
       version: 1,
       storage: createJSONStorage(() => dunaStorage),
-      partialize: (s) => ({ data: s.data }),
+      partialize: (s) => ({ data: s.data, sync: s.sync }),
       merge: (persisted, current) => {
         const p = persisted as Partial<DunaState> | undefined;
-        return { ...current, data: p?.data ? migrateData(p.data) : current.data };
+        return {
+          ...current,
+          data: p?.data ? migrateData(p.data) : current.data,
+          sync: p?.sync ? { ...emptySyncMeta(), ...p.sync } : current.sync,
+        };
       },
     },
   ),

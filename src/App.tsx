@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { LogoMark } from './components/Logo';
+import { AccountPage } from './features/account/AccountPage';
 import { AgendaPage } from './features/agenda/AgendaPage';
 import { CharacterPage } from './features/character/CharacterPage';
 import { NotesPage } from './features/notes/NotesPage';
@@ -12,6 +13,7 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { TodayPage } from './features/today/TodayPage';
 import { purgeTrash } from './store/actions';
 import { useData, useHydrated } from './store/store';
+import { useAuth } from './sync/auth';
 
 const NoteEditorPage = lazy(() => import('./features/notes/NoteEditorPage'));
 
@@ -27,6 +29,17 @@ function RequireOnboarded({ children }: { children: ReactNode }) {
   const onboarded = useData((d) => d.settings.onboarded);
   if (!onboarded) return <Navigate to="/boas-vindas" replace />;
   return <>{children}</>;
+}
+
+/** Abriu o link de "esqueci a senha": leva para a tela de nova senha. */
+function RecoveryWatcher() {
+  const recovery = useAuth((s) => s.recovery);
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (recovery && pathname !== '/conta') navigate('/conta');
+  }, [recovery, pathname, navigate]);
+  return null;
 }
 
 function MotionPreference() {
@@ -50,8 +63,10 @@ export default function App() {
   return (
     <HashRouter>
       <MotionPreference />
+      <RecoveryWatcher />
       <Routes>
         <Route path="/boas-vindas" element={<Onboarding />} />
+        <Route path="/conta" element={<AccountPage />} />
         <Route
           element={
             <RequireOnboarded>

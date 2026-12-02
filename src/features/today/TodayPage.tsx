@@ -1,4 +1,4 @@
-import { CalendarClock, Check, ChevronRight, Ellipsis, Flame, Gem, Minus, NotebookPen, PencilLine, Pin } from 'lucide-react';
+import { CalendarClock, Check, ChevronRight, CloudOff, Ellipsis, Flame, Gem, Minus, NotebookPen, PencilLine, Pin } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { TaskIcon } from '../../components/icons';
@@ -17,6 +17,7 @@ import { addDays, formatDuration, formatLongDate, formatMinutes, minutesIntoDay 
 import { cssVars } from '../../lib/style';
 import { useAgendaItems, useBlocks, useLookup, useNotes, useNow, useStreak, useToday, useTotals } from '../../store/hooks';
 import { useData } from '../../store/store';
+import { useAuth } from '../../sync/auth';
 import { applyStatus, StatusSheet, type StatusTarget } from '../routine/StatusSheet';
 
 const nf = new Intl.NumberFormat('pt-BR');
@@ -32,6 +33,47 @@ function Chip({ children, className = '' }: { children: ReactNode; className?: s
     <span className={`inline-flex items-center gap-1.5 rounded-full border border-linha bg-pedra-2 px-3 py-1 text-[13px] font-semibold ${className}`}>
       {children}
     </span>
+  );
+}
+
+const AVISO_CONTA = 'duna:aviso-conta-dispensado';
+
+/** Convite para criar conta enquanto os dados estão só no aparelho. */
+function CloudBanner() {
+  const ready = useAuth((s) => s.ready);
+  const user = useAuth((s) => s.user);
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(AVISO_CONTA) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (!ready || user || dismissed) return null;
+  const dismiss = () => {
+    setDismissed(true);
+    try {
+      localStorage.setItem(AVISO_CONTA, '1');
+    } catch {
+      // sem armazenamento: o aviso volta na próxima visita
+    }
+  };
+  return (
+    <section className="card flex flex-wrap items-center gap-3 border-poente/35 p-4" aria-label="Conta na nuvem">
+      <CloudOff size={20} className="shrink-0 text-poente" aria-hidden="true" />
+      <p className="min-w-[200px] flex-1 text-[14px] text-texto-2">
+        <strong className="text-texto">Seus dados estão só neste aparelho.</strong> Crie uma conta grátis para não perder nada e usar o Duna
+        em qualquer aparelho.
+      </p>
+      <div className="flex items-center gap-3">
+        <Link to="/conta" className="inline-flex h-9 items-center rounded-[10px] bg-ouro px-3 text-[13px] font-semibold text-tinta hover:bg-ouro-claro">
+          Criar conta
+        </Link>
+        <button type="button" onClick={dismiss} className="text-[13px] text-texto-3 hover:text-texto">
+          Agora não
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -193,6 +235,8 @@ export function TodayPage() {
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="grid min-w-0 grid-cols-1 gap-4">
+          <CloudBanner />
+
           {/* Nível e XP */}
           <section className="card grid gap-3 p-4" aria-label="Seu progresso">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">

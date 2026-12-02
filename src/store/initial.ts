@@ -1,11 +1,11 @@
 import type { DunaData } from '../domain/types';
-import { uid } from '../lib/id';
 
 export const DATA_VERSION = 1;
 
 export function createInitialData(now = new Date()): DunaData {
   const ts = now.toISOString();
-  const routineId = uid();
+  // Id fixo: aparelhos diferentes da mesma conta compartilham a rotina principal.
+  const routineId = 'principal';
   return {
     version: DATA_VERSION,
     settings: {

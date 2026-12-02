@@ -1,6 +1,6 @@
 import { CalendarClock, CalendarDays, Check, NotebookPen, Sparkles } from 'lucide-react';
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { LogoMark, Wordmark } from '../../components/Logo';
 import { TaskIcon } from '../../components/icons';
 import { Button } from '../../components/ui/Button';
@@ -86,6 +86,12 @@ export function Onboarding() {
                 );
               })}
             </ul>
+            <p className="text-[14px] text-texto-2">
+              Já usa o Duna em outro aparelho?{' '}
+              <Link to="/conta" className="font-semibold text-ouro hover:underline">
+                Entrar na sua conta
+              </Link>
+            </p>
           </section>
         )}
 
