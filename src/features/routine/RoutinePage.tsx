@@ -24,7 +24,9 @@ export function RoutinePage() {
   const [params, setParams] = useSearchParams();
   const current = useCurrentBlocks();
   const raw = params.get('aba');
-  const tab: Tab = raw === 'montar' || raw === 'semana' ? raw : current.length ? 'semana' : 'montar';
+  // A aba padrão é decidida ao abrir a tela e não muda sozinha (ex.: ao criar a primeira tarefa).
+  const [fallback] = useState<Tab>(() => (current.length ? 'semana' : 'montar'));
+  const tab: Tab = raw === 'montar' || raw === 'semana' ? raw : fallback;
   const setTab = (t: Tab) =>
     setParams(
       (p) => {
