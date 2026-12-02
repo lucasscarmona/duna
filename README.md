@@ -17,6 +17,9 @@
 - **Agenda**: provas, projetos, entregas, compromissos e lembretes. Você escolhe a prioridade e o Duna calcula a urgência pelo prazo. Os itens ficam agrupados por horizonte, e o topo mostra os 3 mais urgentes ("Foco agora"). Provas e projetos com etapas viram **chefões** com barra de vida.
 - **Notas**: blocos de nota com emoji, cor, etiquetas, nota fixada, busca, checklist e lixeira de 30 dias.
 - **Personagem**: pixel art customizável (pele, cabelo, túnica, lenço), níveis, títulos por faixa de nível, atributos por área da vida e extrato de XP.
+  - **Loja**: gaste Âmbar em chapéus, acessórios, companheiros (escaravelho, feneco, falcão) e cenários, em escudos que protegem a sequência e em recompensas que você mesmo cria (ex.: 1 episódio de série = 80 Âmbar).
+  - **Conquistas**: 23 medalhas de bronze, prata e ouro, como 7 dias seguidos, 100 tarefas e a primeira prova vencida. Cada uma rende Âmbar.
+  - **Estatísticas**: semana ou mês com XP por dia, quanto da rotina foi feito em cada dia, horas por categoria e evolução do XP.
 - **Configurações**: hora em que o dia vira, início da semana, grade da rotina, menos animações e backup (baixar e restaurar).
 - **Conta na nuvem**: criar conta com e-mail e senha ou com o Google, entrar, recuperar a senha e sair. Os e-mails de confirmação e de nova senha saem em português por `nao-responda@meuduna.com`. Dá para confirmar pelo celular: a tela onde a conta foi criada entra sozinha. A própria pessoa pode excluir a conta e todos os dados. Os dados sincronizam entre aparelhos e funcionam offline: as mudanças são enviadas quando a internet volta.
 - **Privacidade**: política em [meuduna.com/privacidade](https://meuduna.com/privacidade/), seguindo a LGPD.
@@ -30,8 +33,11 @@ Os dados ficam no aparelho (IndexedDB) e, com conta, também no Supabase. A sinc
 |---|---|
 | XP de uma tarefa | 4 + 1 a cada 6 min (até 2 h) × dificuldade (leve 0,75 · normal 1 · difícil 1,5) |
 | Parcial / pulada com motivo | metade do XP / 0 XP, sem quebrar a sequência |
-| Dia perfeito (mín. 3 tarefas) | +15 XP |
+| Dia perfeito (mín. 3 tarefas) | +15 XP e +5 Âmbar |
 | Sequência | dias com pelo menos 70% da rotina cumprida |
+| Escudo | 100 Âmbar, no máximo 2 guardados. Segura a sequência num dia abaixo de 70% |
+| Itens da loja | 120 a 900 Âmbar, comprados uma vez; alguns pedem nível mínimo |
+| Conquistas | 23, rendem de 10 a 400 Âmbar cada e nunca se perdem |
 | Agenda | 10 a 75 XP por item, pela prioridade e pelo tipo (teto de 150 XP por dia) |
 | Chefão derrotado | +20 XP e +20 Âmbar |
 | Âmbar | 1 a cada 3 XP + 50 por nível |
@@ -56,12 +62,12 @@ npm run build      # versão de produção em dist/
 
 ```
 src/
-  domain/      regras puras e testadas: XP, níveis, rotina versionada, sequência, urgência, notas
+  domain/      regras puras e testadas: XP, níveis, rotina versionada, sequência e escudos, urgência, notas, loja, conquistas, estatísticas
   store/       estado (Zustand + Immer), persistência no IndexedDB, ações
   sync/        login (Supabase Auth) e sincronização com a nuvem
-  features/    telas: today, routine, agenda, notes, character, settings, onboarding
+  features/    telas: today, routine, agenda, notes, character (com loja e conquistas), stats, settings, onboarding
   components/  layout, ícones, logo e componentes de interface
-  game/        personagem e cenário em pixel art
+  game/        personagem, itens e cenários em pixel art
 supabase/migrations/  tabela e regras de acesso (RLS) do banco
 supabase/templates/   modelos dos e-mails de conta (colados no painel do Supabase)
 privacidade/   página estática da política de privacidade

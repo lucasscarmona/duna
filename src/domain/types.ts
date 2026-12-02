@@ -56,6 +56,11 @@ export interface CharacterLook {
   hairColor: number;
   tunic: number;
   scarf: number;
+  /** Itens da loja em uso (id do item ou null). */
+  hat: string | null;
+  accessory: string | null;
+  pet: string | null;
+  scene: string | null;
 }
 
 export interface Character {
@@ -116,9 +121,25 @@ export interface TaskLog extends Syncable {
   snapshot: TaskSnapshot;
 }
 
-export type LedgerSource = 'task' | 'day-bonus' | 'agenda' | 'subtask' | 'boss';
+export type LedgerSource =
+  | 'task'
+  | 'day-bonus'
+  | 'agenda'
+  | 'subtask'
+  | 'boss'
+  /** Item da loja (sourceId = id do item: cada item só se compra uma vez). */
+  | 'loja'
+  /** Escudo da sequência comprado (sourceId aleatório). */
+  | 'escudo'
+  /** Recompensa pessoal resgatada (sourceId aleatório). */
+  | 'recompensa'
+  /** Conquista desbloqueada (sourceId = id da conquista). */
+  | 'conquista';
 
-/** Linha do extrato de XP e Âmbar. id = `xp:{source}:{sourceId}`. */
+/**
+ * Linha do extrato de XP e Âmbar. id = `xp:{source}:{sourceId}`.
+ * Compras entram com Âmbar negativo e 0 XP.
+ */
 export interface LedgerEntry extends Syncable {
   source: LedgerSource;
   sourceId: string;
@@ -175,6 +196,13 @@ export interface Note extends Syncable {
   trashedAt: ISODateTime | null;
 }
 
+/** Recompensa que a própria pessoa cria e troca por Âmbar (ex.: 1 episódio de série). */
+export interface Reward extends Syncable {
+  title: string;
+  emoji: string;
+  price: number;
+}
+
 export interface DunaData {
   version: number;
   settings: Settings;
@@ -185,4 +213,5 @@ export interface DunaData {
   ledger: Record<ID, LedgerEntry>;
   agenda: Record<ID, AgendaItem>;
   notes: Record<ID, Note>;
+  rewards: Record<ID, Reward>;
 }

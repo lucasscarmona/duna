@@ -75,42 +75,104 @@ function firstDate(blocks: RoutineBlock[]): ISODate | null {
 
 const MAX_LOOKBACK = 1100;
 
+export interface StreakSummary {
+  /** Sequência atual. */
+  current: number;
+  /** Maior sequência já feita (no máximo ~3 anos para trás). */
+  best: number;
+  /** Dias em que um escudo segurou a sequência (o mais antigo primeiro). */
+  protectedDays: ISODate[];
+  /** Escudos guardados que ainda não foram usados. */
+  shieldsLeft: number;
+}
+
+type DayKind = 'ok' | 'fail' | 'neutral';
+
 /**
- * Dias seguidos com pelo menos 70% da rotina cumprida. Dias sem nada agendado
- * (ou só com tarefas puladas com motivo) não quebram nem contam. Hoje só entra
- * quando já passou do mínimo; enquanto isso, a sequência não quebra.
+ * Sequência: dias seguidos com pelo menos 70% da rotina cumprida. Dias sem nada
+ * agendado (ou só com tarefas puladas com motivo) não quebram nem contam. Hoje
+ * só entra quando já passou do mínimo; enquanto isso, a sequência não quebra.
+ *
+ * Escudos: um dia abaixo do mínimo consome um escudo e não quebra a sequência
+ * (também não soma). Vale para um dia que ainda estava aberto quando o escudo foi
+ * comprado (comprado até o dia seguinte). Um buraco de vários dias só é coberto
+ * se houver escudo para todos; se não houver, a sequência quebra e os escudos
+ * ficam guardados para a próxima vez. Sem sequência, não há o que proteger.
+ *
+ * Tudo é calculado a partir do histórico: não há "uso de escudo" gravado, então
+ * aparelhos diferentes chegam sempre à mesma conta.
  */
-export function currentStreak(blocks: RoutineBlock[], lookup: LogLookup, today: ISODate): number {
+export function streakSummary(
+  blocks: RoutineBlock[],
+  lookup: LogLookup,
+  today: ISODate,
+  shieldPurchases: ISODate[] = [],
+): StreakSummary {
+  const purchases = [...shieldPurchases].sort();
   const first = firstDate(blocks);
-  if (!first) return 0;
-  let count = 0;
-  let date = addDays(today, -1);
-  for (let i = 0; i < MAX_LOOKBACK && date >= first; i++, date = addDays(date, -1)) {
+  if (!first) return { current: 0, best: 0, protectedDays: [], shieldsLeft: purchases.length };
+
+  const start = first > addDays(today, -MAX_LOOKBACK) ? first : addDays(today, -MAX_LOOKBACK);
+  const days: { date: ISODate; kind: DayKind }[] = [];
+  for (let date = start; date <= today; date = addDays(date, 1)) {
     const { ratio } = dayStats(blocks, lookup, date);
-    if (ratio === null) continue;
-    if (ratio >= STREAK_THRESHOLD) count++;
-    else break;
+    const ok = ratio !== null && ratio >= STREAK_THRESHOLD;
+    const kind: DayKind = ok ? 'ok' : ratio === null || date === today ? 'neutral' : 'fail';
+    days.push({ date, kind });
   }
-  const todayRatio = dayStats(blocks, lookup, today).ratio;
-  if (todayRatio !== null && todayRatio >= STREAK_THRESHOLD) count++;
-  return count;
+
+  let run = 0;
+  let best = 0;
+  let next = 0; // próxima compra ainda não liberada
+  let pool = 0; // escudos liberados e não usados
+  const protectedDays: ISODate[] = [];
+
+  for (let i = 0; i < days.length; ) {
+    const day = days[i];
+    if (day.kind === 'ok') {
+      run++;
+      best = Math.max(best, run);
+      i++;
+      continue;
+    }
+    if (day.kind === 'neutral') {
+      i++;
+      continue;
+    }
+    // Buraco: dias abaixo do mínimo até o próximo dia cumprido (ou até hoje).
+    const gap: ISODate[] = [];
+    let j = i;
+    for (; j < days.length && days[j].kind !== 'ok'; j++) if (days[j].kind === 'fail') gap.push(days[j].date);
+    let covered = run > 0;
+    let n = next;
+    let p = pool;
+    for (const date of gap) {
+      if (!covered) break;
+      const deadline = addDays(date, 1);
+      while (n < purchases.length && purchases[n] <= deadline) {
+        n++;
+        p++;
+      }
+      if (p === 0) covered = false;
+      else p--;
+    }
+    if (covered) {
+      next = n;
+      pool = p;
+      protectedDays.push(...gap);
+    } else {
+      run = 0;
+    }
+    i = j;
+  }
+
+  return { current: run, best, protectedDays, shieldsLeft: pool + purchases.length - next };
+}
+
+export function currentStreak(blocks: RoutineBlock[], lookup: LogLookup, today: ISODate): number {
+  return streakSummary(blocks, lookup, today).current;
 }
 
 export function bestStreak(blocks: RoutineBlock[], lookup: LogLookup, today: ISODate): number {
-  const first = firstDate(blocks);
-  if (!first) return 0;
-  let best = 0;
-  let run = 0;
-  let date = first > addDays(today, -MAX_LOOKBACK) ? first : addDays(today, -MAX_LOOKBACK);
-  for (; date <= today; date = addDays(date, 1)) {
-    const { ratio } = dayStats(blocks, lookup, date);
-    if (ratio === null) continue;
-    if (ratio >= STREAK_THRESHOLD) {
-      run++;
-      best = Math.max(best, run);
-    } else if (date < today) {
-      run = 0;
-    }
-  }
-  return best;
+  return streakSummary(blocks, lookup, today).best;
 }
