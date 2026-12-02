@@ -37,6 +37,7 @@
             <li>Dá para usar o Duna sem conta. Nesse caso, tudo fica só no seu aparelho.</li>
             <li>Com conta, seus dados ficam guardados para sincronizar entre aparelhos. Outras pessoas não têm acesso a eles, e nós não olhamos o que você escreve.</li>
             <li>Não vendemos dados, não mostramos anúncios e não usamos rastreadores nem ferramentas de análise de comportamento.</li>
+            <li>Os lembretes por notificação são opcionais e você liga em cada aparelho. Dá para desligar a qualquer momento.</li>
             <li>Você pode baixar uma cópia dos seus dados ou excluir sua conta quando quiser, direto no app.</li>
           </ul>
         </div>
@@ -65,6 +66,18 @@
             Âmbar e configurações.
           </li>
           <li><strong>Datas de criação e alteração</strong> desses itens, usadas para sincronizar.</li>
+        </ul>
+        <h3>Lembretes (se você ligar)</h3>
+        <ul>
+          <li>
+            <strong>Inscrição de notificação de cada aparelho</strong> em que você liga os lembretes: um endereço criado pelo
+            navegador para receber as notificações, as chaves públicas dele e o nome do aparelho (por exemplo, "Android ·
+            Chrome").
+          </li>
+          <li>
+            <strong>Os lembretes dos próximos dias:</strong> título, texto e horário, montados a partir da sua rotina e da sua
+            agenda. Cada um é apagado 2 dias depois do horário.
+          </li>
         </ul>
         <h3>Login com Google</h3>
         <p>
@@ -100,6 +113,10 @@
                 <td>Execução de contrato (art. 7º, V)</td>
               </tr>
               <tr>
+                <td>Enviar os lembretes que você ligou (antes das tarefas, resumo do dia e aviso da sequência)</td>
+                <td>Execução de contrato (art. 7º, V)</td>
+              </tr>
+              <tr>
                 <td>Segurança, prevenção de abuso e correção de erros</td>
                 <td>Legítimo interesse (art. 7º, IX)</td>
               </tr>
@@ -121,6 +138,10 @@
           <li><strong>Supabase:</strong> banco de dados e login das contas.</li>
           <li><strong>Resend:</strong> envio dos e-mails da conta.</li>
           <li><strong>GitHub Pages:</strong> hospedagem do site.</li>
+          <li>
+            <strong>Serviço de notificações do seu navegador</strong> (Google, Apple, Mozilla ou Microsoft, conforme o aparelho):
+            entrega os lembretes, se você ligar. A mensagem vai criptografada de ponta a ponta: só o seu aparelho consegue ler.
+          </li>
           <li><strong>Google:</strong> mostra o botão "Continuar com o Google" na tela de entrar e faz o login, se você escolher entrar com o Google.</li>
         </ul>
         <p>
@@ -135,13 +156,15 @@
         <h2>5. Armazenamento no aparelho</h2>
         <p>
           O Duna guarda seus dados e o seu login no armazenamento do navegador (IndexedDB e localStorage) para funcionar sem
-          internet e não pedir a senha toda hora. Não usamos cookies de publicidade nem de rastreamento.
+          internet e não pedir a senha toda hora. Se você ligar os lembretes, o navegador também guarda a inscrição de
+          notificação do aparelho. Não usamos cookies de publicidade nem de rastreamento.
         </p>
 
         <h2>6. Por quanto tempo guardamos</h2>
         <p>
-          Enquanto a sua conta existir. Ao excluir a conta, ela e todos os seus dados são apagados na hora do nosso banco de
-          dados. Cópias de segurança e registros técnicos dos serviços que usamos são eliminados nos prazos deles.
+          Enquanto a sua conta existir. Os lembretes já enviados são apagados 2 dias depois. Ao desligar os lembretes ou sair
+          da conta num aparelho, a inscrição dele é apagada. Ao excluir a conta, ela e todos os seus dados são apagados na hora
+          do nosso banco de dados. Cópias de segurança e registros técnicos dos serviços que usamos são eliminados nos prazos deles.
         </p>
 
         <h2>7. Seus direitos</h2>

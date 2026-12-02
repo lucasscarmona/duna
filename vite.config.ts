@@ -55,6 +55,8 @@ export default defineConfig({
         // A política de privacidade é uma página própria, não uma tela do app.
         navigateFallbackDenylist: [/\/privacidade(\/|$)/],
         cleanupOutdatedCaches: true,
+        // Notificações: mostra os lembretes que chegam do servidor (public/push-sw.js).
+        importScripts: ['push-sw.js'],
         runtimeCaching: [
           {
             urlPattern: ({ request }) => request.destination === 'font',
@@ -70,6 +72,6 @@ export default defineConfig({
   ],
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'supabase/functions/**/*.test.ts'],
   },
 });

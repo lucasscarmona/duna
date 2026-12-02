@@ -14,6 +14,7 @@ import { deleteCloudData } from '../../sync/engine';
 import { SyncStatusLine } from '../account/AccountPage';
 import { PRIVACY_URL } from '../../lib/links';
 import { NAME_MAX } from '../../domain/constants';
+import { RemindersSection } from './RemindersSection';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -102,6 +103,10 @@ export function SettingsPage() {
               }}
             />
           </Field>
+        </Section>
+
+        <Section title="Lembretes">
+          <RemindersSection />
         </Section>
 
         <Section title="Dia e semana">

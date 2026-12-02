@@ -10,10 +10,12 @@ import App from './App';
 import { setupPWA } from './pwa';
 import { initAuth } from './sync/auth';
 import { startAutoSync } from './sync/engine';
+import { startPushSync } from './sync/push';
 
 // Antes de desenhar o app: o login lê (e limpa) os links que chegam por e-mail.
 setupPWA();
 startAutoSync();
+startPushSync();
 initAuth();
 
 createRoot(document.getElementById('root')!).render(

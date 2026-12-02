@@ -24,6 +24,7 @@ import {
   type AuthNotice,
 } from '../../sync/auth';
 import { clearLocalAfterSignOut, deleteAccount, flushBeforeSignOut, syncNow, useSync } from '../../sync/engine';
+import { disablePushForSignOut } from '../../sync/push';
 import { createNonce, GOOGLE_CLIENT_ID, loadGoogleIdentity, prefersRedirectLogin } from '../../sync/googleIdentity';
 import { useWaitForConfirmation, type PendingCredentials } from './useWaitForConfirmation';
 
@@ -506,6 +507,8 @@ function AccountPanel({ email }: { email: string }) {
         setUnsent(pending);
         return;
       }
+      // Este aparelho para de receber os lembretes da conta.
+      await disablePushForSignOut();
       await signOutFromAccount();
       clearLocalAfterSignOut();
       navigate('/boas-vindas', { replace: true });
@@ -580,6 +583,7 @@ function DeleteAccount() {
     setError('');
     try {
       await deleteAccount();
+      await disablePushForSignOut();
       navigate('/boas-vindas', { replace: true });
     } catch (err) {
       setError(authErrorMessage(err));

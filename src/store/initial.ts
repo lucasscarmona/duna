@@ -17,6 +17,7 @@ export function createInitialData(now = new Date()): DunaData {
       snapMinutes: 15,
       reduceMotion: false,
       onboarded: false,
+      reminders: { taskLead: 10, morning: '07:30', streak: '21:00' },
       updatedAt: ts,
     },
     character: {
@@ -43,7 +44,7 @@ export function migrateData(raw: unknown): DunaData {
   const routines = d.routines && Object.keys(d.routines).length ? d.routines : base.routines;
   return {
     version: DATA_VERSION,
-    settings: { ...base.settings, ...d.settings },
+    settings: { ...base.settings, ...d.settings, reminders: { ...base.settings.reminders, ...d.settings?.reminders } },
     character: { ...base.character, ...d.character, look: { ...base.character.look, ...d.character?.look } },
     routines,
     blocks: d.blocks ?? {},

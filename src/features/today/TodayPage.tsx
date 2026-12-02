@@ -31,6 +31,7 @@ import { cssVars } from '../../lib/style';
 import { useAgendaItems, useBlocks, useCharacterLook, useLookup, useNotes, useNow, useStreak, useToday, useTotals } from '../../store/hooks';
 import { useData } from '../../store/store';
 import { useAuth } from '../../sync/auth';
+import { RemindersBanner } from './RemindersBanner';
 import { applyStatus, StatusSheet, type StatusTarget } from '../routine/StatusSheet';
 
 const nf = new Intl.NumberFormat('pt-BR');
@@ -249,6 +250,7 @@ export function TodayPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="grid min-w-0 grid-cols-1 gap-4">
           <CloudBanner />
+          <RemindersBanner />
 
           {/* Nível e XP */}
           <section className="card grid gap-3 p-4" aria-label="Seu progresso">
