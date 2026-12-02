@@ -56,10 +56,32 @@ function takeAuthLink(): AuthLink | null {
   return link;
 }
 
+/** Marca (só nesta aba) que a pessoa saiu para entrar com o Google, para entender a volta. */
+const GOOGLE_FLAG = 'duna-entrando-com-google';
+
+function takeGoogleFlag(): boolean {
+  try {
+    const was = sessionStorage.getItem(GOOGLE_FLAG) !== null;
+    sessionStorage.removeItem(GOOGLE_FLAG);
+    return was;
+  } catch {
+    return false;
+  }
+}
+
 export function initAuth(): void {
   if (started) return;
   started = true;
+  const fromGoogle = takeGoogleFlag();
   const link = takeAuthLink();
+  if (fromGoogle && link?.kind === 'error') {
+    const cancelled = /access_denied|cancel|denied/i.test(`${link.code} ${link.description}`);
+    useAuth.setState({
+      notice: cancelled
+        ? { tone: 'info', text: 'O login com o Google foi cancelado. Você pode tentar de novo ou entrar com e-mail e senha.' }
+        : { tone: 'error', text: 'Não foi possível entrar com o Google agora. Tente de novo daqui a pouco.' },
+    });
+  }
   const client = getClient();
   client.auth.onAuthStateChange((event, session) => {
     const user = session?.user ? { id: session.user.id, email: session.user.email ?? '' } : null;
@@ -67,7 +89,7 @@ export function initAuth(): void {
     // Fora do callback: chamar o Supabase aqui dentro pode travar a sessão.
     setTimeout(() => listeners.forEach((l) => l(user, event)), 0);
   });
-  if (link) void openAuthLink(link);
+  if (link && !(fromGoogle && link.kind === 'error')) void openAuthLink(link);
 }
 
 const EXPIRED = /expired|invalid|otp|not found|already (been )?used/i;
@@ -188,6 +210,23 @@ export async function resendConfirmation(email: string): Promise<void> {
     type: 'signup',
     email: email.trim(),
     options: { emailRedirectTo: siteUrl() },
+  });
+  if (error) throw error;
+}
+
+/**
+ * Entrar (ou criar conta) com o Google. O navegador vai para o Google e volta
+ * para o Duna com um código, que o Supabase troca pela sessão sozinho.
+ */
+export async function signInWithGoogle(): Promise<void> {
+  try {
+    sessionStorage.setItem(GOOGLE_FLAG, '1');
+  } catch {
+    // Sem sessionStorage só perdemos a mensagem caso a pessoa cancele.
+  }
+  const { error } = await getClient().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: siteUrl(), queryParams: { prompt: 'select_account' } },
   });
   if (error) throw error;
 }
