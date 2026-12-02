@@ -3,7 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lockup } from '../../components/Logo';
 import { Button } from '../../components/ui/Button';
-import { Field, Segmented } from '../../components/ui/controls';
+import { Field, PasswordInput, Segmented } from '../../components/ui/controls';
 import { useData } from '../../store/store';
 import {
   authErrorMessage,
@@ -81,9 +81,6 @@ function WaitingConfirmation({
         <h1 className="text-[26px] font-semibold">Confirme seu e-mail</h1>
         <p className="text-[15px] text-texto-2">
           Enviamos um link para <strong className="break-all text-texto">{email}</strong>. Olhe também no spam.
-        </p>
-        <p className="text-[15px] text-texto-2">
-          Pode abrir no celular. Assim que você confirmar, <strong className="text-texto">esta tela entra sozinha</strong>.
         </p>
       </div>
       <p className="inline-flex items-center gap-2 text-[14px] text-texto-3" role="status">
@@ -245,13 +242,11 @@ function SignInForm({ notice }: { notice: AuthNotice | null }) {
           />
         </Field>
         <Field label="Senha" htmlFor="conta-senha" hint={mode === 'criar' ? `Pelo menos ${MIN_PASSWORD} caracteres.` : undefined}>
-          <input
+          <PasswordInput
             id="conta-senha"
-            type="password"
-            className="field"
             autoComplete={mode === 'entrar' ? 'current-password' : 'new-password'}
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={setPassword}
           />
         </Field>
         {error && <Notice tone="error">{error}</Notice>}
@@ -325,15 +320,7 @@ function NewPasswordForm() {
     <form className="grid gap-4" onSubmit={submit} noValidate>
       <h1 className="text-[26px] font-semibold">Crie uma nova senha</h1>
       <Field label="Nova senha" htmlFor="nova-senha" hint={`Pelo menos ${MIN_PASSWORD} caracteres.`}>
-        <input
-          id="nova-senha"
-          type="password"
-          className="field"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoFocus
-        />
+        <PasswordInput id="nova-senha" autoComplete="new-password" value={password} onChange={setPassword} autoFocus />
       </Field>
       {error && <Notice tone="error">{error}</Notice>}
       <Button type="submit" variant="primary" disabled={busy}>
