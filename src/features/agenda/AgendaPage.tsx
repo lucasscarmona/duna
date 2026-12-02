@@ -100,7 +100,7 @@ export function AgendaPage() {
         </Button>
       }
     >
-      <div className="grid gap-5">
+      <div className="grid grid-cols-1 gap-5">
         <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" role="radiogroup" aria-label="Filtrar por tipo">
           {[{ id: 'todos' as const, name: 'Todos' }, ...AGENDA_TYPES].map((t) => (
             <button

@@ -191,8 +191,8 @@ export function TodayPage() {
         </Link>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-        <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           {/* Nível e XP */}
           <section className="card grid gap-3 p-4" aria-label="Seu progresso">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -332,7 +332,7 @@ export function TodayPage() {
           )}
         </div>
 
-        <div className="grid gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           {/* Agenda */}
           <section className="card grid gap-3 p-4" aria-labelledby="agenda-titulo">
             <div className="flex items-center justify-between gap-3">

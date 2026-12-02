@@ -100,8 +100,8 @@ export function CharacterPage() {
         </Link>
       }
     >
-      <div className="grid gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:items-start">
-        <section className="card overflow-hidden">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] md:items-start">
+        <section className="card min-w-0 overflow-hidden">
           <PixelAvatar look={character.look} variant="scene" className="block w-full" label={`${character.name} no deserto`} />
           <div className="grid gap-3 p-4">
             <div className="flex flex-wrap items-baseline gap-x-2">
@@ -122,7 +122,7 @@ export function CharacterPage() {
           </div>
         </section>
 
-        <div className="grid gap-4">
+        <div className="grid min-w-0 grid-cols-1 gap-4">
           <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Números">
             {[
               { icon: <Flame size={17} className="text-poente" />, label: 'Sequência', value: `${streak.current} ${streak.current === 1 ? 'dia' : 'dias'}` },

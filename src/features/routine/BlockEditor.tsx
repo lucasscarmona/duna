@@ -114,7 +114,7 @@ export function BlockEditor({ state, onClose }: { state: EditorState; onClose: (
       }
     >
       <form
-        className="grid gap-5"
+        className="grid grid-cols-1 gap-5"
         onSubmit={(ev) => {
           ev.preventDefault();
           save();

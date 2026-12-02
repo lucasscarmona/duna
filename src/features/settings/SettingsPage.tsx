@@ -59,7 +59,7 @@ export function SettingsPage() {
 
   return (
     <Page title="Configurações">
-      <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-4">
         <Section title="Perfil">
           <Field label="Seu nome" htmlFor="cfg-nome" hint="Aparece na saudação da tela Hoje.">
             <input

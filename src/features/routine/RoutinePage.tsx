@@ -114,7 +114,7 @@ function RoutineBuilder() {
   const maxCat = Math.max(1, ...categories.map((c) => c.min));
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="primary" size="sm" icon={<Plus size={17} />} onClick={newTask}>
           Tarefa
@@ -152,7 +152,7 @@ function RoutineBuilder() {
         </div>
       )}
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_260px] xl:items-start">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_260px] xl:items-start">
         <WeekGrid
           blocks={blocks}
           weekdays={weekdays}

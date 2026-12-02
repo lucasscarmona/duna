@@ -165,7 +165,7 @@ export function WeekTable({ onEmpty }: { onEmpty: () => void }) {
   }
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <IconButton label="Semana anterior" onClick={() => setOffset((o) => o - 1)}>
           <ChevronLeft size={20} />

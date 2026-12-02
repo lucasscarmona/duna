@@ -55,7 +55,7 @@ export function NotesPage() {
           rápido.
         </EmptyState>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid grid-cols-1 gap-4">
           <div className="grid gap-3">
             <label className="relative block">
               <span className="sr-only">Buscar notas</span>
