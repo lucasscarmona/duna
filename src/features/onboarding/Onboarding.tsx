@@ -16,6 +16,7 @@ import { useData } from '../../store/store';
 import { useAuth } from '../../sync/auth';
 import { useSync } from '../../sync/engine';
 import { CharacterCustomizer } from '../character/CharacterCustomizer';
+import { useSocial } from '../../sync/social';
 
 const STEPS = ['Seu nome', 'Personagem', 'Rotina', 'Pronto'];
 const STEP = { name: 0, character: 1, routine: 2, done: 3 } as const;
@@ -57,7 +58,8 @@ export function Onboarding() {
   const finish = () => {
     completeOnboarding({ displayName, characterName, look, templateId });
     void requestPersistentStorage();
-    navigate('/', { replace: true });
+    // Chegou por um convite de amizade: vai direto responder.
+    navigate(useSocial.getState().invite ? '/amigos' : '/', { replace: true });
   };
 
   return (

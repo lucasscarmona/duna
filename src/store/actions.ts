@@ -19,6 +19,7 @@ import { FOCUS_REWARD, focusRewardsOn } from '../domain/focus';
 import { clampHabitTarget, HABIT_DAILY_XP_CAP, HABIT_TITLE_MAX, HABIT_XP, habitCount, habitLogId, habitOn, habitXpOn } from '../domain/habits';
 import { MISSION_BONUS, missionContext, missionSourceId, missionStates, pickMissions } from '../domain/missions';
 import { isEmptyNote, TRASH_DAYS } from '../domain/notes';
+import { CHALLENGE_REWARD } from '../domain/social';
 import { streakOf } from '../domain/progress';
 import {
   blocksOn,
@@ -560,6 +561,30 @@ export function unlockAchievements(): Achievement[] {
     }
   });
   return pending;
+}
+
+/**
+ * Paga os desafios em grupo cumpridos que ainda não estão no extrato. O id é o
+ * do desafio: dois aparelhos nunca pagam duas vezes. Devolve quantos pagou.
+ */
+export function rewardChallenges(list: { id: string; title: string }[]): number {
+  const d0 = data();
+  const due = list.filter((c) => !hasLedger(d0, 'desafio', c.id));
+  if (!due.length) return 0;
+  const today = currentToday();
+  withCelebration(() =>
+    mutate((d) => {
+      const now = nowISO();
+      for (const c of due) {
+        putLedger(
+          d,
+          { source: 'desafio', sourceId: c.id, date: today, xp: CHALLENGE_REWARD.xp, amber: CHALLENGE_REWARD.amber, label: `Desafio: ${c.title}`, category: null },
+          now,
+        );
+      }
+    }),
+  );
+  return due.length;
 }
 
 /* ------------------------------------------------------------------ */

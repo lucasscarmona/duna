@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarDays, NotebookPen, Settings, Sun, UserRound, type LucideIcon } from 'lucide-react';
+import { CalendarClock, CalendarDays, NotebookPen, Settings, Sun, UserRound, Users, type LucideIcon } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { PixelAvatar } from '../../game/PixelAvatar';
@@ -10,6 +10,7 @@ import { toast } from '../../store/toasts';
 import { FocusPill } from '../../features/focus/FocusPill';
 import { useAuth } from '../../sync/auth';
 import { useSync } from '../../sync/engine';
+import { useSocial } from '../../sync/social';
 import { Celebration } from '../Celebration';
 import { Lockup } from '../Logo';
 import { ProgressBar } from '../ui/controls';
@@ -20,8 +21,37 @@ const NAV: { to: string; label: string; Icon: LucideIcon; end?: boolean }[] = [
   { to: '/rotina', label: 'Rotina', Icon: CalendarDays },
   { to: '/agenda', label: 'Agenda', Icon: CalendarClock },
   { to: '/notas', label: 'Notas', Icon: NotebookPen },
+  { to: '/amigos', label: 'Amigos', Icon: Users },
   { to: '/personagem', label: 'Personagem', Icon: UserRound },
 ];
+
+/** Algo esperando resposta no social: convite por link, pedido de amizade ou convite para desafio. */
+function useSocialBadge(): number {
+  return useSocial((s) => (s.invite ? 1 : 0) + (s.state?.recebidos?.length ?? 0) + (s.state?.desafios?.filter((d) => !d.aceito).length ?? 0));
+}
+
+function NavIcon({ to, Icon, size }: { to: string; Icon: LucideIcon; size: number }) {
+  const badge = useSocialBadge();
+  const show = to === '/amigos' && badge > 0;
+  return (
+    <span className="relative inline-flex">
+      <Icon size={size} aria-hidden="true" />
+      {show && <span className="absolute -top-0.5 -right-1 size-2.5 rounded-full bg-poente ring-2 ring-pedra" aria-hidden="true" />}
+    </span>
+  );
+}
+
+const badgeLabel = (n: number) => (n === 1 ? ' (1 novidade)' : ` (${n} novidades)`);
+
+function NavLabel({ to, label }: { to: string; label: string }) {
+  const badge = useSocialBadge();
+  return (
+    <>
+      {label}
+      {to === '/amigos' && badge > 0 && <span className="sr-only">{badgeLabel(badge)}</span>}
+    </>
+  );
+}
 
 /**
  * Pouco depois de cada mudança (tarefa marcada, hábito, item da agenda, compra,
@@ -118,8 +148,8 @@ export function AppShell() {
                 }`
               }
             >
-              <Icon size={19} aria-hidden="true" />
-              {label}
+              <NavIcon to={to} Icon={Icon} size={19} />
+              <NavLabel to={to} label={label} />
             </NavLink>
           ))}
         </nav>
@@ -145,7 +175,7 @@ export function AppShell() {
 
       <nav
         aria-label="Seções"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-linha bg-[color-mix(in_srgb,var(--color-pedra)_92%,transparent)] px-1 pt-1.5 pb-[calc(8px+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-linha bg-[color-mix(in_srgb,var(--color-pedra)_92%,transparent)] px-1 pt-1.5 pb-[calc(8px+env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
       >
         {NAV.map(({ to, label, Icon, end }) => (
           <NavLink
@@ -153,13 +183,13 @@ export function AppShell() {
             to={to}
             end={end}
             className={({ isActive }) =>
-              `flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-medium transition-colors ${
+              `flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-medium tracking-[-0.01em] transition-colors max-[359px]:text-[9px] ${
                 isActive ? 'text-ouro' : 'text-texto-3 hover:text-texto'
               }`
             }
           >
-            <Icon size={21} aria-hidden="true" />
-            {label}
+            <NavIcon to={to} Icon={Icon} size={21} />
+            <NavLabel to={to} label={label} />
           </NavLink>
         ))}
       </nav>

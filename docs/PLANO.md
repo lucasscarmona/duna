@@ -69,7 +69,7 @@ Editar uma tarefa que já tem histórico encerra a versão antiga ontem (`validT
 | 2. Nuvem | 2.1 Contas e sincronização ✅ · 2.2 e-mails próprios em português via Resend ✅, política de privacidade e excluir conta ✅, login com Google ✅ · 2.3 lembretes push ✅ · 2.4 escudos de sequência, conquistas, loja (itens e recompensas pessoais) e estatísticas ✅ | ✅ |
 | 3. Jornada | Mascote, mapa da jornada, missões diárias, modo foco, hábitos sem horário, calendário do mês, exportar .ics | ✅ |
 | Página inicial | Apresentação com demonstração interativa para quem chega pela primeira vez, prévia de links e arquivos para buscadores | ✅ |
-| 4. Social | Amigos, ranking semanal por constância, desafios em grupo | |
+| 4. Social | Amigos por código ou link, ranking semanal por constância (% da rotina, desempate por dias de 70% e sequência), desafios em grupo com recompensa, tudo opcional e só entre amigos aceitos | ✅ |
 | Futuro | Google Agenda, assistente de IA para montar a rotina, lojas de app | |
 
 ## Riscos acompanhados
@@ -82,3 +82,5 @@ Editar uma tarefa que já tem histórico encerra a versão antiga ontem (`validT
 - **Notas perdidas**: salvamento automático (500 ms), salvamento ao sair da aba e lixeira de 30 dias.
 - **Arrastar no celular**: toque longo para arrastar e formulário como alternativa.
 - **LGPD**: política de privacidade em `/privacidade/`, backup para exportar e "Excluir minha conta" no app.
+- **Privacidade no social**: só existe para quem ativa. As tabelas não têm acesso direto pela API; tudo passa por funções que devolvem só o que é da pessoa, dos amigos aceitos e dos desafios em que ela está. Os amigos veem números do dia (nunca nomes de tarefas). Sair do social, apagar os dados da nuvem ou excluir a conta apaga tudo do social.
+- **Ranking justo**: compara a porcentagem da rotina, não o volume, então rotina grande não vence sozinha. Hoje só conta o que já começou, para ninguém cair no ranking de manhã.

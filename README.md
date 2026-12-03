@@ -27,6 +27,10 @@
   - **Loja**: gaste Âmbar em chapéus, acessórios, companheiros (escaravelho, feneco, falcão) e cenários, em escudos que protegem a sequência e em recompensas que você mesmo cria (ex.: 1 episódio de série = 80 Âmbar).
   - **Conquistas**: 28 medalhas de bronze, prata e ouro, como 7 dias seguidos, 100 tarefas, a primeira prova vencida, 30 hábitos e 10 horas de foco. Cada uma rende Âmbar.
   - **Estatísticas**: semana ou mês com XP por dia, quanto da rotina foi feito em cada dia, horas por categoria, evolução do XP e os totais de foco, hábitos e missões.
+- **Amigos** (opcional, com conta): ative na tela Amigos e mande o seu link ou o seu código de 8 letras.
+  - **Ranking da semana** por constância: a porcentagem da rotina cumprida de segunda a domingo (parcial vale meio, pulada com motivo não conta, hoje só entra o que já começou), com desempate por dias de 70% e pela sequência. Quem tem 3 tarefas e faz as 3 fica na frente de quem tem 10 e faz 5.
+  - **Desafios em grupo**: até 10 pessoas somam dias de 70%, tarefas feitas, horas de foco ou hábitos cumpridos para chegar numa meta em 1 semana, 2 semanas ou 30 dias. Cumprindo, cada participante ganha 60 Âmbar e 20 XP.
+  - **Privacidade por padrão**: amigos veem só o nome, o personagem, o nível, a sequência e números da semana. Nunca os nomes das tarefas, a agenda ou as notas. Sair do social apaga tudo dele no servidor.
 - **Lembretes**: notificação antes de cada tarefa (e dos compromissos da agenda com horário), resumo do dia de manhã e aviso à noite quando a sequência está em risco. Cada aparelho liga os seus em Configurações, e os horários valem para a conta toda. Funciona no Android e no computador; no iPhone, com o Duna na tela de início (iOS 16.4 ou mais novo).
 - **Configurações**: hora em que o dia vira, início da semana, grade da rotina, menos animações e backup (baixar e restaurar).
 - **Conta na nuvem**: criar conta com e-mail e senha ou com o Google, entrar, recuperar a senha e sair. Os e-mails de confirmação e de nova senha saem em português por `nao-responda@meuduna.com`. Dá para confirmar pelo celular: a tela onde a conta foi criada entra sozinha. A própria pessoa pode excluir a conta e todos os dados. Os dados sincronizam entre aparelhos e funcionam offline: as mudanças são enviadas quando a internet volta.
@@ -51,6 +55,7 @@ Os dados ficam no aparelho (IndexedDB) e, com conta, também no Supabase. A sinc
 | Modo foco | +5 Âmbar por ciclo completo de 15 min ou mais, até 4 por dia |
 | Agenda | 10 a 75 XP por item, pela prioridade e pelo tipo (teto de 150 XP por dia) |
 | Chefão derrotado | +20 XP e +20 Âmbar |
+| Desafio em grupo cumprido | +20 XP e +60 Âmbar para cada participante |
 | Âmbar | 1 a cada 3 XP + 50 por nível |
 | Ninguém perde XP | desmarcar no mesmo dia só devolve o que a tarefa deu |
 
@@ -74,10 +79,10 @@ npm run build      # versão de produção em dist/
 ```
 src/
   domain/      regras puras e testadas: XP, níveis, rotina versionada, sequência e escudos, urgência, notas, loja, conquistas,
-               estatísticas, missões, hábitos, modo foco, mascote, jornada, calendário e .ics
+               estatísticas, missões, hábitos, modo foco, mascote, jornada, calendário, .ics e social (ranking e desafios)
   store/       estado (Zustand + Immer), persistência no IndexedDB, ações
-  sync/        login (Supabase Auth), sincronização com a nuvem e lembretes (push)
-  features/    telas: today, routine, habits, focus, agenda, notes, character (com jornada, loja e conquistas), stats, settings, onboarding, landing (página inicial)
+  sync/        login (Supabase Auth), sincronização com a nuvem, lembretes (push) e social (amigos e desafios)
+  features/    telas: today, routine, habits, focus, agenda, notes, character (com jornada, loja e conquistas), stats, social (amigos), settings, onboarding, landing (página inicial)
   components/  layout, ícones, logo e componentes de interface
   game/        personagem, itens, cenários, mascote e marcos do mapa em pixel art
 supabase/migrations/  tabelas, regras de acesso (RLS) e agendador do banco
