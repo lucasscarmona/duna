@@ -35,7 +35,7 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[460px] flex-col px-5 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom))]">
       <Link
-        to={onboarded ? '/configuracoes' : '/boas-vindas'}
+        to={onboarded ? '/configuracoes' : '/'}
         className="mb-6 inline-flex w-fit items-center gap-1 text-[14px] text-texto-2 hover:text-texto"
       >
         <ChevronLeft size={17} /> Voltar
@@ -511,7 +511,7 @@ function AccountPanel({ email }: { email: string }) {
       await disablePushForSignOut();
       await signOutFromAccount();
       clearLocalAfterSignOut();
-      navigate('/boas-vindas', { replace: true });
+      navigate('/', { replace: true });
     } finally {
       setLeaving(false);
     }
@@ -584,7 +584,7 @@ function DeleteAccount() {
     try {
       await deleteAccount();
       await disablePushForSignOut();
-      navigate('/boas-vindas', { replace: true });
+      navigate('/', { replace: true });
     } catch (err) {
       setError(authErrorMessage(err));
       setBusy(false);

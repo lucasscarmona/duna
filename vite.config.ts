@@ -51,9 +51,11 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // Imagem de prévia de links: só quem compartilha precisa dela.
+        globIgnores: ['og.jpg'],
         navigateFallback: 'index.html',
         // A política de privacidade é uma página própria, não uma tela do app.
-        navigateFallbackDenylist: [/\/privacidade(\/|$)/],
+        navigateFallbackDenylist: [/\/privacidade(\/|$)/, /\/(robots\.txt|sitemap\.xml|og\.jpg)$/],
         cleanupOutdatedCaches: true,
         // Notificações: mostra os lembretes que chegam do servidor (public/push-sw.js).
         importScripts: ['push-sw.js'],

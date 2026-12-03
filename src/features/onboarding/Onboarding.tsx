@@ -1,7 +1,6 @@
-import { CalendarClock, CalendarDays, Check, NotebookPen, Sparkles } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { LogoMark, Wordmark } from '../../components/Logo';
 import { TaskIcon } from '../../components/icons';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/controls';
@@ -18,7 +17,8 @@ import { useAuth } from '../../sync/auth';
 import { useSync } from '../../sync/engine';
 import { CharacterCustomizer } from '../character/CharacterCustomizer';
 
-const STEPS = ['Boas-vindas', 'Seu nome', 'Personagem', 'Rotina', 'Pronto'];
+const STEPS = ['Seu nome', 'Personagem', 'Rotina', 'Pronto'];
+const STEP = { name: 0, character: 1, routine: 2, done: 3 } as const;
 
 /** Dica do campo de nome com o contador de caracteres. */
 function NameHint({ value, text }: { value: string; text: string }) {
@@ -46,13 +46,14 @@ export function Onboarding() {
 
   if (onboarded) return <Navigate to="/" replace />;
 
-  /** Seu nome (etapa 1) e o do personagem (etapa 2) são obrigatórios. */
-  const canContinue = (step !== 1 || displayName.trim() !== '') && (step !== 2 || characterName.trim() !== '');
+  /** Seu nome e o do personagem são obrigatórios. */
+  const canContinue = (step !== STEP.name || displayName.trim() !== '') && (step !== STEP.character || characterName.trim() !== '');
   const next = () => {
     if (!canContinue) return;
     setStep((s) => Math.min(s + 1, STEPS.length - 1));
   };
-  const back = () => setStep((s) => Math.max(s - 1, 0));
+  /** Na primeira etapa, voltar leva para a página inicial. */
+  const back = () => (step === 0 ? navigate('/') : setStep((s) => s - 1));
   const finish = () => {
     completeOnboarding({ displayName, characterName, look, templateId });
     void requestPersistentStorage();
@@ -74,62 +75,12 @@ export function Onboarding() {
       </ol>
 
       <div className="flex-1">
-        {step === 0 && (
-          <section className="grid gap-7 pt-4">
-            <div className="flex items-center gap-4">
-              <LogoMark size={76} />
-              <Wordmark className="text-[64px] leading-none" />
-            </div>
-            <div className="grid gap-3">
-              <h1 className="text-[28px] leading-tight font-semibold">Sua rotina, sua jornada.</h1>
-              <p className="max-w-[48ch] text-[16px] text-texto-2">
-                Organize o dia, a agenda e as notas num lugar só. Cada tarefa concluída rende XP e faz seu personagem evoluir.
-              </p>
-            </div>
-            <ul className="grid gap-3">
-              {[
-                [CalendarDays, 'Rotina por horário', 'Monte a semana arrastando tarefas e marque o que fez.'],
-                [CalendarClock, 'Agenda por urgência', 'Provas, projetos e compromissos, os mais urgentes primeiro.'],
-                [NotebookPen, 'Notas sempre à mão', 'Blocos de nota com cor, etiqueta e checklist.'],
-                [Sparkles, 'XP, níveis e recompensas', 'Suba de nível, ganhe Âmbar e desbloqueie títulos.'],
-              ].map(([Icon, title, text]) => {
-                const I = Icon as typeof CalendarDays;
-                return (
-                  <li key={title as string} className="flex items-start gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-pedra-2 text-ouro">
-                      <I size={19} aria-hidden="true" />
-                    </span>
-                    <span className="grid gap-0.5">
-                      <span className="font-semibold">{title as string}</span>
-                      <span className="text-[14px] text-texto-2">{text as string}</span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            {user ? (
-              <div className="card grid gap-1.5 border-brisa/40 p-4 text-[14px]" role="status">
-                <strong>Você está na conta {user.email}, mas ela ainda não tem dados na nuvem.</strong>
-                <span className="text-texto-2">
-                  {synced
-                    ? 'Se você já usa o Duna em outro aparelho, abra o Duna nele e entre nesta mesma conta: os dados sobem e este aparelho recebe tudo sozinho, sem precisar continuar aqui. Se este é seu primeiro aparelho, é só começar.'
-                    : 'Buscando seus dados na nuvem…'}
-                </span>
-              </div>
-            ) : (
-              <p className="text-[14px] text-texto-2">
-                Já usa o Duna em outro aparelho?{' '}
-                <Link to="/conta" className="font-semibold text-ouro hover:underline">
-                  Entrar na sua conta
-                </Link>
-              </p>
-            )}
-          </section>
-        )}
-
-        {step === 1 && (
+        {step === STEP.name && (
           <section className="grid gap-5 pt-4">
-            <h1 className="text-[26px] font-semibold">Como podemos te chamar?</h1>
+            <div className="grid gap-1.5">
+              <h1 className="text-[26px] font-semibold">Como podemos te chamar?</h1>
+              <p className="text-texto-2">Em 1 minuto você cria seu personagem e escolhe uma rotina para começar.</p>
+            </div>
             <Field label="Seu nome" htmlFor="ob-nome" hint={<NameHint value={displayName} text="Aparece na saudação da tela Hoje." />}>
               <input
                 id="ob-nome"
@@ -145,10 +96,27 @@ export function Onboarding() {
                 placeholder="Ex.: Ana"
               />
             </Field>
+            {user ? (
+              <div className="card grid gap-1.5 border-brisa/40 p-4 text-[14px]" role="status">
+                <strong>Você está na conta {user.email}, mas ela ainda não tem dados na nuvem.</strong>
+                <span className="text-texto-2">
+                  {synced
+                    ? 'Se você já usa o Duna em outro aparelho, abra o Duna nele e entre nesta mesma conta: os dados sobem e este aparelho recebe tudo sozinho, sem precisar continuar aqui. Se este é seu primeiro aparelho, é só continuar.'
+                    : 'Buscando seus dados na nuvem…'}
+                </span>
+              </div>
+            ) : (
+              <p className="text-[14px] text-texto-2">
+                Já usa o Duna em outro aparelho?{' '}
+                <Link to="/conta" className="font-semibold text-ouro hover:underline">
+                  Entrar na sua conta
+                </Link>
+              </p>
+            )}
           </section>
         )}
 
-        {step === 2 && (
+        {step === STEP.character && (
           <section className="grid gap-5">
             <h1 className="text-[26px] font-semibold">Crie seu personagem</h1>
             <div className="grid gap-5 sm:grid-cols-[220px_1fr] sm:items-start">
@@ -179,7 +147,7 @@ export function Onboarding() {
           </section>
         )}
 
-        {step === 3 && (
+        {step === STEP.routine && (
           <section className="grid gap-5">
             <div className="grid gap-1.5">
               <h1 className="text-[26px] font-semibold">Monte sua rotina</h1>
@@ -230,7 +198,7 @@ export function Onboarding() {
           </section>
         )}
 
-        {step === 4 && (
+        {step === STEP.done && (
           <section className="grid gap-5 pt-2">
             <div className="mx-auto w-full max-w-[280px] overflow-hidden rounded-2xl border border-linha">
               <PixelAvatar look={look} variant="scene" className="block w-full" />
@@ -257,15 +225,13 @@ export function Onboarding() {
       </div>
 
       <div className="mt-8 flex items-center gap-3">
-        {step > 0 && (
-          <Button variant="ghost" onClick={back}>
-            Voltar
-          </Button>
-        )}
+        <Button variant="ghost" onClick={back}>
+          Voltar
+        </Button>
         <div className="flex-1" />
         {step < STEPS.length - 1 ? (
           <Button variant="primary" onClick={next} disabled={!canContinue} className="min-w-[140px]">
-            {step === 0 ? 'Começar' : 'Continuar'}
+            Continuar
           </Button>
         ) : (
           <Button variant="primary" onClick={finish} className="min-w-[160px]">

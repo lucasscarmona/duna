@@ -8,6 +8,7 @@ import { FocusPage } from './features/focus/FocusPage';
 import { AchievementsPage } from './features/character/AchievementsPage';
 import { CharacterPage } from './features/character/CharacterPage';
 import { JourneyPage } from './features/character/JourneyPage';
+import { LandingPage } from './features/landing/LandingPage';
 import { ShopPage } from './features/character/ShopPage';
 import { NotesPage } from './features/notes/NotesPage';
 import { TrashPage } from './features/notes/TrashPage';
@@ -30,10 +31,19 @@ function Splash() {
   );
 }
 
+/** Telas do app: quem ainda não começou vai para a página inicial. */
 function RequireOnboarded({ children }: { children: ReactNode }) {
   const onboarded = useData((d) => d.settings.onboarded);
-  if (!onboarded) return <Navigate to="/boas-vindas" replace />;
+  if (!onboarded) return <Navigate to="/" replace />;
   return <>{children}</>;
+}
+
+/** Na raiz, quem ainda não começou vê a página inicial; quem já usa, o app. */
+function ShellGate() {
+  const onboarded = useData((d) => d.settings.onboarded);
+  const { pathname } = useLocation();
+  if (onboarded) return <AppShell />;
+  return pathname === '/' ? <LandingPage /> : <Navigate to="/" replace />;
 }
 
 /**
@@ -77,6 +87,7 @@ export default function App() {
       <MotionPreference />
       <AuthWatcher />
       <Routes>
+        <Route path="/inicio" element={<LandingPage />} />
         <Route path="/boas-vindas" element={<Onboarding />} />
         <Route path="/conta" element={<AccountPage />} />
         <Route
@@ -87,13 +98,7 @@ export default function App() {
             </RequireOnboarded>
           }
         />
-        <Route
-          element={
-            <RequireOnboarded>
-              <AppShell />
-            </RequireOnboarded>
-          }
-        >
+        <Route element={<ShellGate />}>
           <Route index element={<TodayPage />} />
           <Route path="rotina" element={<RoutinePage />} />
           <Route path="agenda" element={<AgendaPage />} />
