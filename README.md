@@ -10,6 +10,7 @@
 
 ## O que já dá para fazer
 
+- **Página inicial**: quem abre o [meuduna.com](https://meuduna.com) pela primeira vez vê uma apresentação do Duna, com uma demonstração do "Hoje" que dá para tocar (nada é salvo), os recursos, o jogo, perguntas frequentes e o botão para começar. Quem já usa abre direto no app; a apresentação continua em `meuduna.com/#/inicio`. O cadastro tem 4 etapas: nome, personagem, rotina e pronto.
 - **Hoje**: a tarefa de agora com o tempo restante, a lista do dia com checkbox, nível, XP, sequência e Âmbar. Tarefas de ontem esquecidas ainda podem ser marcadas.
   - **Tâmara, o feneco**: o mascote comenta o dia (bom dia com a próxima tarefa, "faltam 2 tarefas para os 70%", festa no dia perfeito, sono tarde da noite).
   - **Missões do dia**: 3 desafios sorteados entre o que dá para fazer naquele dia (ex.: "cumpra 70% da rotina", "1h de estudo", "25 min de foco"). Cada uma rende Âmbar, e as 3 juntas dão bônus.
@@ -76,7 +77,7 @@ src/
                estatísticas, missões, hábitos, modo foco, mascote, jornada, calendário e .ics
   store/       estado (Zustand + Immer), persistência no IndexedDB, ações
   sync/        login (Supabase Auth), sincronização com a nuvem e lembretes (push)
-  features/    telas: today, routine, habits, focus, agenda, notes, character (com jornada, loja e conquistas), stats, settings, onboarding
+  features/    telas: today, routine, habits, focus, agenda, notes, character (com jornada, loja e conquistas), stats, settings, onboarding, landing (página inicial)
   components/  layout, ícones, logo e componentes de interface
   game/        personagem, itens, cenários, mascote e marcos do mapa em pixel art
 supabase/migrations/  tabelas, regras de acesso (RLS) e agendador do banco
@@ -89,7 +90,7 @@ docs/PLANO.md  visão geral, decisões e fases
 
 ## Publicação
 
-Um push no `main` publica o site no GitHub Pages pelo workflow `deploy.yml`, no endereço [meuduna.com](https://meuduna.com). O workflow descobre sozinho se o site está no domínio próprio ou em `lucasscarmona.github.io/duna` e ajusta os caminhos. O CI roda tipos, lint, testes e build em todo push.
+Um push no `main` publica o site no GitHub Pages pelo workflow `deploy.yml`, no endereço [meuduna.com](https://meuduna.com). A página tem título, descrição e imagem de prévia (`public/og.jpg`) para buscadores e para links no WhatsApp e nas redes, além de `robots.txt` e `sitemap.xml`. O workflow descobre sozinho se o site está no domínio próprio ou em `lucasscarmona.github.io/duna` e ajusta os caminhos. O CI roda tipos, lint, testes e build em todo push.
 
 ## Tecnologias
 

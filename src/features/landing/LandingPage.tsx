@@ -23,7 +23,7 @@ import {
   WifiOff,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { LogoMark, Lockup, Wordmark } from '../../components/Logo';
 import { TaskIcon } from '../../components/icons';
@@ -377,15 +377,17 @@ export function LandingPage() {
       document.title = 'Duna';
     };
   }, []);
+  // A página é longa: a próxima tela (cadastro, conta) abre do topo.
+  useLayoutEffect(() => () => window.scrollTo(0, 0), []);
 
   return (
     <div className="min-h-dvh overflow-x-clip bg-noite">
       {/* Topo */}
       <header className="sticky top-0 z-30 border-b border-linha/60 bg-noite/75 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex h-16 w-full max-w-[1120px] items-center justify-between gap-3 px-5 sm:px-8">
-          <Link to="/inicio" aria-label="Duna, início">
+          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="Duna, voltar ao topo">
             <Lockup size={32} />
-          </Link>
+          </button>
           <nav className="flex items-center gap-1.5 sm:gap-3" aria-label="Conta">
             {!onboarded && (
               <Link to="/conta" className="rounded-[10px] px-3 py-2 text-[14px] font-medium text-texto-2 hover:text-texto">

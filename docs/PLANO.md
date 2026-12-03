@@ -68,6 +68,7 @@ Editar uma tarefa que já tem histórico encerra a versão antiga ontem (`validT
 | 1. MVP local | Personagem, rotina (montar e semana), Hoje, XP, níveis, Âmbar, agenda com prioridade e chefões, notas, backup | ✅ |
 | 2. Nuvem | 2.1 Contas e sincronização ✅ · 2.2 e-mails próprios em português via Resend ✅, política de privacidade e excluir conta ✅, login com Google ✅ · 2.3 lembretes push ✅ · 2.4 escudos de sequência, conquistas, loja (itens e recompensas pessoais) e estatísticas ✅ | ✅ |
 | 3. Jornada | Mascote, mapa da jornada, missões diárias, modo foco, hábitos sem horário, calendário do mês, exportar .ics | ✅ |
+| Página inicial | Apresentação com demonstração interativa para quem chega pela primeira vez, prévia de links e arquivos para buscadores | ✅ |
 | 4. Social | Amigos, ranking semanal por constância, desafios em grupo | |
 | Futuro | Google Agenda, assistente de IA para montar a rotina, lojas de app | |
 
