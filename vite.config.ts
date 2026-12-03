@@ -121,6 +121,13 @@ export default defineConfig({
         // A política de privacidade e os termos são páginas próprias, não telas do app.
         navigateFallbackDenylist: [/\/(privacidade|termos)(\/|$)/, /\/(robots\.txt|sitemap\.xml|og\.jpg)$/],
         cleanupOutdatedCaches: true,
+        // Versão nova assume assim que termina de baixar, sem esperar todas as
+        // janelas do Duna fecharem (no celular o app quase nunca fecha de vez).
+        // O plugin só liga isso sozinho quando ele mesmo registra o service
+        // worker; aqui quem registra é o src/pwa.ts, que mostra o aviso
+        // "Nova versão do Duna pronta" e recarrega na hora certa.
+        skipWaiting: true,
+        clientsClaim: true,
         // Notificações: mostra os lembretes que chegam do servidor (public/push-sw.js).
         importScripts: ['push-sw.js'],
         runtimeCaching: [

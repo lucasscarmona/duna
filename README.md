@@ -103,7 +103,7 @@ docs/PLANO.md  visão geral, decisões e fases
 
 Um push no `main` publica o site no GitHub Pages pelo workflow `deploy.yml`, no endereço [meuduna.com](https://meuduna.com). A página tem título, descrição e imagem de prévia (`public/og.jpg`) para buscadores e para links no WhatsApp e nas redes, além de `robots.txt` e `sitemap.xml`. O workflow descobre sozinho se o site está no domínio próprio ou em `lucasscarmona.github.io/duna` e ajusta os caminhos. O CI roda tipos, lint, testes e build em todo push.
 
-Cada tela do app é um arquivo à parte, baixado quando a pessoa abre a tela (o "Hoje" vai no arquivo principal). O service worker guarda todos depois da primeira visita. Uma vez por mês, o Dependabot abre pedidos de atualização das dependências (as pequenas juntas num só), e o CI roda em cada um.
+Cada tela do app é um arquivo à parte, baixado quando a pessoa abre a tela (o "Hoje" vai no arquivo principal). O service worker guarda todos depois da primeira visita. Versão nova chega sozinha: o app confere ao abrir, ao voltar para a tela (no máximo a cada 5 minutos) e a cada hora aberto; a versão nova assume assim que termina de baixar, o app mostra "Nova versão do Duna pronta" e recarrega quando a pessoa toca em Atualizar ou sai do app (`src/pwa.ts`, `src/lib/updates.ts`). Uma vez por mês, o Dependabot abre pedidos de atualização das dependências (as pequenas juntas num só), e o CI roda em cada um.
 
 ## Operação
 
