@@ -28,6 +28,7 @@ import { canCheck, dayStats } from '../../domain/tracking';
 import type { ISODate, RoutineBlock, TaskLog } from '../../domain/types';
 import { PixelAvatar } from '../../game/PixelAvatar';
 import { addDays, formatDuration, formatLongDate, formatMinutes, minutesIntoDay } from '../../lib/dates';
+import { isIOSBrowserTab } from '../../lib/device';
 import { cssVars } from '../../lib/style';
 import { useAgendaItems, useBlocks, useCharacterLook, useLookup, useNotes, useNow, useStreak, useToday, useTotals } from '../../store/hooks';
 import { useData } from '../../store/store';
@@ -55,23 +56,31 @@ function Chip({ children, className = '' }: { children: ReactNode; className?: s
 }
 
 const AVISO_CONTA = 'duna:aviso-conta-dispensado';
+const DAY_MS = 86_400_000;
+
+/** O convite volta depois de um tempo: 7 dias no Safari do iPhone (que apaga os dados), 30 nos outros. */
+function bannerSnoozed(iosTab: boolean): boolean {
+  try {
+    const at = Number(localStorage.getItem(AVISO_CONTA));
+    // Sem registro ou no formato antigo ("1", dispensado para sempre): o aviso aparece.
+    if (!Number.isFinite(at) || at < 1e12) return false;
+    return Date.now() < at + (iosTab ? 7 : 30) * DAY_MS;
+  } catch {
+    return false;
+  }
+}
 
 /** Convite para criar conta enquanto os dados estão só no aparelho. */
 function CloudBanner() {
   const ready = useAuth((s) => s.ready);
   const user = useAuth((s) => s.user);
-  const [dismissed, setDismissed] = useState(() => {
-    try {
-      return localStorage.getItem(AVISO_CONTA) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [iosTab] = useState(isIOSBrowserTab);
+  const [dismissed, setDismissed] = useState(() => bannerSnoozed(iosTab));
   if (!ready || user || dismissed) return null;
   const dismiss = () => {
     setDismissed(true);
     try {
-      localStorage.setItem(AVISO_CONTA, '1');
+      localStorage.setItem(AVISO_CONTA, String(Date.now()));
     } catch {
       // sem armazenamento: o aviso volta na próxima visita
     }
@@ -80,8 +89,10 @@ function CloudBanner() {
     <section className="card flex flex-wrap items-center gap-3 border-poente/35 p-4" aria-label="Conta na nuvem">
       <CloudOff size={20} className="shrink-0 text-poente" aria-hidden="true" />
       <p className="min-w-[200px] flex-1 text-[14px] text-texto-2">
-        <strong className="text-texto">Seus dados estão só neste aparelho.</strong> Crie uma conta grátis para não perder nada e usar o Duna
-        em qualquer aparelho.
+        <strong className="text-texto">Seus dados estão só neste aparelho.</strong>{' '}
+        {iosTab
+          ? 'No iPhone, o Safari apaga os dados de sites que ficam 7 dias sem ser abertos, e o Duna da tela de início começa vazio. Com uma conta grátis, nada se perde.'
+          : 'Crie uma conta grátis para não perder nada e usar o Duna em qualquer aparelho.'}
       </p>
       <div className="flex items-center gap-3">
         <Link to="/conta" className="inline-flex h-9 items-center rounded-[10px] bg-ouro px-3 text-[13px] font-semibold text-tinta hover:bg-ouro-claro">

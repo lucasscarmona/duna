@@ -72,8 +72,8 @@ describe('socialDays', () => {
     expect(days).toHaveLength(7);
     expect(days[0].dia).toBe('2026-12-03');
     expect(days[6].dia).toBe('2026-11-27');
-    // Ontem: 3 tarefas, uma pulada com motivo (não conta), uma feita, uma parcial.
-    expect(days[1]).toMatchObject({ dia: '2026-12-02', previstas: 2, feitas: 1.5, tarefas: 1 });
+    // Ontem: 3 tarefas, uma feita, uma parcial e uma pulada com motivo (vale meio, como a parcial).
+    expect(days[1]).toMatchObject({ dia: '2026-12-02', previstas: 3, feitas: 2, tarefas: 1 });
     // Domingo e sábado: nada agendado.
     expect(days[4]).toMatchObject({ dia: '2026-11-29', previstas: 0, feitas: 0 });
     // Sexta sem marcar nada: as três contam e nenhuma foi feita.

@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { mkBlock } from '../domain/test-helpers';
 import { createInitialData } from '../store/initial';
-import { applyRemoteRows, collectRows, dirtyRows, EPOCH, rowKey, yieldToAccount, type RemoteRow, type SyncedMap } from './records';
+import type { Note } from '../domain/types';
+import {
+  applyRemoteRows,
+  collectRows,
+  dirtyRows,
+  EPOCH,
+  forgetBefore,
+  resetMarkerAt,
+  restoreOver,
+  rowKey,
+  yieldToAccount,
+  type RemoteRow,
+  type SyncedMap,
+} from './records';
 
 const T1 = '2026-12-02T10:00:00.000Z';
 const T2 = '2026-12-02T11:00:00.000Z';
@@ -117,5 +130,95 @@ describe('sincronização: recompensas pessoais (coleção perfil)', () => {
   it('ignora linhas do perfil que não conhece', () => {
     const d = createInitialData();
     expect(applyRemoteRows(d, [remote('perfil', 'futuro:x', { updatedAt: T2 })], {})).toBe(0);
+  });
+});
+
+function mkNote(id: string, title: string, at: string): Note {
+  return { id, title, content: null, text: title, color: 'ouro', emoji: '📝', tags: ['x'], pinned: false, trashedAt: null, createdAt: at, updatedAt: at, deletedAt: null };
+}
+
+function syncedOf(d: ReturnType<typeof createInitialData>): SyncedMap {
+  const synced: SyncedMap = {};
+  for (const r of collectRows(d)) synced[rowKey(r.colecao, r.id)] = r.atualizado_em;
+  return synced;
+}
+
+describe('restaurar backup com a conta conectada', () => {
+  const NOW = '2026-12-03T15:00:00.000Z';
+
+  it('o backup vence: o que mudou ganha a hora de agora, o que não existe no backup é apagado', () => {
+    const backup = createInitialData(new Date(T1));
+    backup.blocks.b1 = mkBlock({ id: 'b1', title: 'Antiga', updatedAt: T1 });
+    backup.notes.igual = mkNote('igual', 'Igual', T1);
+
+    const current = structuredClone(backup);
+    current.blocks.b1 = { ...current.blocks.b1, title: 'Mudou depois', updatedAt: T2 };
+    current.notes.nova = mkNote('nova', 'Criada depois do backup', T2);
+    current.settings = { ...current.settings, displayName: 'Depois', updatedAt: T2 };
+    const synced = syncedOf(current);
+
+    const out = restoreOver(current, backup, NOW);
+    expect(out.blocks.b1.title).toBe('Antiga');
+    expect(out.blocks.b1.updatedAt).toBe(NOW);
+    expect(out.notes.igual).toBe(current.notes.igual);
+    expect(out.notes.nova.deletedAt).toBe(NOW);
+    expect(out.notes.nova.title).toBe('');
+    expect(out.notes.nova.text).toBe('');
+    expect(out.notes.nova.tags).toEqual([]);
+    expect(out.settings.displayName).toBe(backup.settings.displayName);
+    expect(out.settings.updatedAt).toBe(NOW);
+
+    // Vai para a nuvem só o que mudou (e lá vence, porque é mais novo).
+    expect(
+      dirtyRows(out, synced)
+        .map((r) => `${r.colecao}/${r.id}`)
+        .sort(),
+    ).toEqual(['blocos/b1', 'notas/nova', 'perfil/settings']);
+  });
+
+  it('relógio de outro aparelho adiantado: a versão restaurada ainda fica mais nova', () => {
+    const backup = createInitialData(new Date(T1));
+    backup.blocks.b1 = mkBlock({ id: 'b1', updatedAt: T1 });
+    const current = structuredClone(backup);
+    const FUTURE = '2026-12-04T00:00:00.000Z';
+    current.blocks.b1 = { ...current.blocks.b1, updatedAt: FUTURE };
+    const out = restoreOver(current, backup, NOW);
+    expect(out.blocks.b1.updatedAt > FUTURE).toBe(true);
+  });
+
+  it('o que já estava apagado continua como estava', () => {
+    const backup = createInitialData(new Date(T1));
+    const current = structuredClone(backup);
+    current.notes.velha = { ...mkNote('velha', '', T1), deletedAt: T1 };
+    const out = restoreOver(current, backup, NOW);
+    expect(out.notes.velha).toBe(current.notes.velha);
+  });
+});
+
+describe('dados apagados em outro aparelho', () => {
+  const ERASED = '2026-12-02T10:30:00.000Z';
+
+  it('acha a linha de reinício entre as recebidas', () => {
+    expect(resetMarkerAt([remote('notas', 'n1', { updatedAt: T1 })])).toBeNull();
+    expect(resetMarkerAt([remote('perfil', 'reinicio', { updatedAt: ERASED })])).toBe(ERASED);
+  });
+
+  it('some o que é de antes do apagão; o que foi feito depois fica', () => {
+    const d = createInitialData(new Date(T1));
+    d.settings = { ...d.settings, onboarded: true, displayName: 'Lu' };
+    d.notes.antes = mkNote('antes', 'Antes', T1);
+    d.notes.depois = mkNote('depois', 'Depois', T2);
+    d.blocks.b1 = mkBlock({ id: 'b1', updatedAt: T1 });
+    forgetBefore(d, ERASED);
+    expect(d.notes.antes).toBeUndefined();
+    expect(d.notes.depois).toBeDefined();
+    expect(d.blocks.b1).toBeUndefined();
+    // Perfil volta ao começo, mas perde para o que a conta tiver (data zero).
+    expect(d.settings.onboarded).toBe(false);
+    expect(d.settings.updatedAt).toBe(EPOCH);
+    expect(d.character.updatedAt).toBe(EPOCH);
+    expect(Object.keys(d.routines)).toEqual(['principal']);
+    // A linha de reinício nunca vira dado do app.
+    expect(applyRemoteRows(d, [remote('perfil', 'reinicio', { updatedAt: ERASED })], {})).toBe(0);
   });
 });

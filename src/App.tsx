@@ -1,28 +1,45 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { LogoMark } from './components/Logo';
-import { AccountPage } from './features/account/AccountPage';
-import { AgendaPage } from './features/agenda/AgendaPage';
-import { FocusPage } from './features/focus/FocusPage';
-import { AchievementsPage } from './features/character/AchievementsPage';
-import { CharacterPage } from './features/character/CharacterPage';
-import { JourneyPage } from './features/character/JourneyPage';
-import { LandingPage } from './features/landing/LandingPage';
-import { ShopPage } from './features/character/ShopPage';
-import { NotesPage } from './features/notes/NotesPage';
-import { TrashPage } from './features/notes/TrashPage';
-import { Onboarding } from './features/onboarding/Onboarding';
-import { RoutinePage } from './features/routine/RoutinePage';
-import { SettingsPage } from './features/settings/SettingsPage';
-import { FriendsPage } from './features/social/FriendsPage';
-import { StatsPage } from './features/stats/StatsPage';
 import { TodayPage } from './features/today/TodayPage';
 import { purgeTrash } from './store/actions';
 import { useData, useHydrated } from './store/store';
 import { clearAuthNotice, useAuth } from './sync/auth';
 
-const NoteEditorPage = lazy(() => import('./features/notes/NoteEditorPage'));
+/**
+ * Cada tela vira um arquivo à parte, baixado quando a pessoa abre a tela (o
+ * service worker guarda todos depois da primeira visita). Hoje fica no
+ * arquivo principal, porque é a primeira tela de quem já usa o Duna.
+ */
+function screen<M>(load: () => Promise<M>, pick: (m: M) => ComponentType) {
+  return lazy(async () => {
+    const m = await load();
+    // Sem o módulo: o arquivo era de uma versão antiga e a página já está recarregando (pwa.ts).
+    return { default: m ? pick(m) : Reloading };
+  });
+}
+
+function Reloading() {
+  return null;
+}
+
+const LandingPage = screen(() => import('./features/landing/LandingPage'), (m) => m.LandingPage);
+const Onboarding = screen(() => import('./features/onboarding/Onboarding'), (m) => m.Onboarding);
+const AccountPage = screen(() => import('./features/account/AccountPage'), (m) => m.AccountPage);
+const FocusPage = screen(() => import('./features/focus/FocusPage'), (m) => m.FocusPage);
+const RoutinePage = screen(() => import('./features/routine/RoutinePage'), (m) => m.RoutinePage);
+const AgendaPage = screen(() => import('./features/agenda/AgendaPage'), (m) => m.AgendaPage);
+const NotesPage = screen(() => import('./features/notes/NotesPage'), (m) => m.NotesPage);
+const TrashPage = screen(() => import('./features/notes/TrashPage'), (m) => m.TrashPage);
+const CharacterPage = screen(() => import('./features/character/CharacterPage'), (m) => m.CharacterPage);
+const JourneyPage = screen(() => import('./features/character/JourneyPage'), (m) => m.JourneyPage);
+const ShopPage = screen(() => import('./features/character/ShopPage'), (m) => m.ShopPage);
+const AchievementsPage = screen(() => import('./features/character/AchievementsPage'), (m) => m.AchievementsPage);
+const StatsPage = screen(() => import('./features/stats/StatsPage'), (m) => m.StatsPage);
+const FriendsPage = screen(() => import('./features/social/FriendsPage'), (m) => m.FriendsPage);
+const SettingsPage = screen(() => import('./features/settings/SettingsPage'), (m) => m.SettingsPage);
+const NoteEditorPage = screen(() => import('./features/notes/NoteEditorPage'), (m) => m.default);
 
 function Splash() {
   return (
@@ -87,7 +104,8 @@ export default function App() {
     <HashRouter>
       <MotionPreference />
       <AuthWatcher />
-      <Routes>
+      <Suspense fallback={<Splash />}>
+        <Routes>
         <Route path="/inicio" element={<LandingPage />} />
         <Route path="/boas-vindas" element={<Onboarding />} />
         <Route path="/conta" element={<AccountPage />} />
@@ -107,11 +125,7 @@ export default function App() {
           <Route path="notas/lixeira" element={<TrashPage />} />
           <Route
             path="notas/:id"
-            element={
-              <Suspense fallback={<div className="p-8 text-texto-3">Abrindo nota…</div>}>
-                <NoteEditorPage />
-              </Suspense>
-            }
+            element={<NoteEditorPage />}
           />
           <Route path="personagem" element={<CharacterPage />} />
           <Route path="personagem/jornada" element={<JourneyPage />} />
@@ -122,7 +136,8 @@ export default function App() {
           <Route path="configuracoes" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
-      </Routes>
+        </Routes>
+      </Suspense>
     </HashRouter>
   );
 }

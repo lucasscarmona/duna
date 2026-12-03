@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 import type { DunaData } from '../domain/types';
 import { createInitialData, migrateData } from './initial';
-import { dunaStorage } from './storage';
+import { browserKV, legacyLocalStorage } from './kv';
+import { browserChannel, createPersistence, LEGACY_KEY, type Persisted } from './persistence';
 
 export interface Celebration {
   /** Nível antes da subida. */
@@ -34,14 +35,38 @@ export interface DunaState {
   celebration: Celebration | null;
 }
 
+const legacyLS = legacyLocalStorage();
+
+/** Salvamento no aparelho, item por item (veja persistence.ts). */
+export const persistence = createPersistence({
+  kv: browserKV(),
+  version: 1,
+  legacyText: () => {
+    try {
+      return legacyLS?.getItem(LEGACY_KEY) ?? null;
+    } catch {
+      return null;
+    }
+  },
+  clearLegacyText: () => {
+    try {
+      legacyLS?.removeItem(LEGACY_KEY);
+    } catch {
+      // nada a limpar
+    }
+  },
+  channel: browserChannel(),
+  onError: (e) => console.warn('[duna] salvamento local', e),
+});
+
 export const useDuna = create<DunaState>()(
   persist(
     immer(() => ({ data: createInitialData(), sync: emptySyncMeta(), celebration: null as Celebration | null })),
     {
       name: 'duna',
       version: 1,
-      storage: createJSONStorage(() => dunaStorage),
-      partialize: (s) => ({ data: s.data, sync: s.sync }),
+      storage: persistence.storage,
+      partialize: (s): Persisted => ({ data: s.data, sync: s.sync }),
       merge: (persisted, current) => {
         const p = persisted as Partial<DunaState> | undefined;
         return {
@@ -53,6 +78,32 @@ export const useDuna = create<DunaState>()(
     },
   ),
 );
+
+persistence.attach({
+  get: () => {
+    const s = useDuna.getState();
+    return { data: s.data, sync: s.sync };
+  },
+  set: (fn) =>
+    useDuna.setState((s) => {
+      fn(s);
+    }),
+  rehydrate: () => useDuna.persist.rehydrate(),
+});
+
+/** A próxima gravação troca todos os dados (as outras abas recarregam tudo). */
+export function markReplaced(): void {
+  persistence.markReplaced();
+}
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  // Ao esconder ou fechar a página, grava na hora o que estiver esperando.
+  const flushNow = () => void persistence.flush();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushNow();
+  });
+  window.addEventListener('pagehide', flushNow);
+}
 
 const subscribeHydration = (cb: () => void) => useDuna.persist.onFinishHydration(cb);
 const getHydrated = () => useDuna.persist.hasHydrated();

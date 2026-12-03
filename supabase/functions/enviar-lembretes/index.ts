@@ -20,6 +20,27 @@ const PUBLISHABLE_KEY = 'sb_publishable_Dv0auH95Vl4P5n5EhT9CcA_n_e5yTit';
 const VAPID_SUBJECT = 'https://meuduna.com';
 /** Quantos envios ao mesmo tempo. */
 const CONCURRENCY = 16;
+/** Tempo máximo de cada entrega (um serviço travado não segura os outros). */
+const SEND_TIMEOUT_MS = 10_000;
+/** Depois disso, não começa entregas novas (a função tem limite de tempo no Supabase). */
+const DEADLINE_MS = 100_000;
+
+/**
+ * Serviços de notificação dos navegadores (Chrome, Edge, Firefox, Safari e os
+ * baseados neles). Endereço fora desta lista não recebe nada: a função só fala
+ * com eles (a mesma lista vale no banco, ao registrar um aparelho).
+ */
+const PUSH_HOST =
+  /^(fcm\.googleapis\.com|android\.googleapis\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)*notify\.windows\.com)$/;
+
+export function knownPushService(endpoint: string): boolean {
+  try {
+    const url = new URL(endpoint);
+    return url.protocol === 'https:' && url.port === '' && url.username === '' && url.password === '' && PUSH_HOST.test(url.hostname);
+  } catch {
+    return false;
+  }
+}
 
 const encoder = new TextEncoder();
 
@@ -179,6 +200,9 @@ export interface Deps {
   fetch: FetchLike;
   now: () => number;
   log: (...args: unknown[]) => void;
+  /** Só nos testes (padrão: SEND_TIMEOUT_MS e DEADLINE_MS). */
+  sendTimeoutMs?: number;
+  deadlineMs?: number;
 }
 
 class RpcError extends Error {
@@ -240,12 +264,23 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
       return value;
     };
 
-    const jobs = lote.envios.flatMap((envio) => envio.inscricoes.map((inscricao) => ({ envio, inscricao })));
+    const all = lote.envios.flatMap((envio) => envio.inscricoes.map((inscricao) => ({ envio, inscricao })));
+    const jobs = all.filter(({ inscricao }) => knownPushService(inscricao.endpoint));
+    const ignored = all.length - jobs.length;
+    if (ignored) deps.log(`${ignored} inscrição(ões) com serviço de notificação desconhecido foram ignoradas.`);
     const gone: string[] = [];
     let sent = 0;
     let failed = 0;
+    const started = deps.now();
+    const deadline = deps.deadlineMs ?? DEADLINE_MS;
+    const timeout = deps.sendTimeoutMs ?? SEND_TIMEOUT_MS;
 
     await pool(jobs, CONCURRENCY, async ({ envio, inscricao }) => {
+      const host = new URL(inscricao.endpoint).host;
+      if (deps.now() - started > deadline) {
+        failed++;
+        return;
+      }
       try {
         const payload = encoder.encode(JSON.stringify({ title: envio.titulo, body: envio.corpo, url: envio.url, tag: envio.chave }));
         const body = await encryptPayload(payload, inscricao.p256dh, inscricao.auth);
@@ -259,22 +294,24 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
             Urgency: 'high',
           },
           body: buf(body),
+          redirect: 'manual',
+          signal: AbortSignal.timeout(timeout),
         });
         if (res.status === 404 || res.status === 410) gone.push(inscricao.endpoint);
         else if (res.ok) sent++;
         else {
           failed++;
-          deps.log(`Falha ${res.status} em ${new URL(inscricao.endpoint).host}: ${(await res.text()).slice(0, 200)}`);
+          deps.log(`Falha ${res.status} em ${host}: ${(await res.text()).slice(0, 200)}`);
         }
       } catch (e) {
         failed++;
-        deps.log(`Erro ao enviar para ${new URL(inscricao.endpoint).host}: ${e instanceof Error ? e.message : String(e)}`);
+        deps.log(`Erro ao enviar para ${host}: ${e instanceof Error ? e.message : String(e)}`);
       }
     });
 
     if (gone.length) await rpc<number>('lembretes_remover_inscricoes', { p_token: token, p_endpoints: gone });
-    const summary = { lembretes: lote.envios.length, enviados: sent, falhas: failed, removidas: gone.length };
-    if (jobs.length) deps.log('Lembretes:', JSON.stringify(summary));
+    const summary = { lembretes: lote.envios.length, enviados: sent, falhas: failed, removidas: gone.length, ignoradas: ignored };
+    if (all.length) deps.log('Lembretes:', JSON.stringify(summary));
     return json(summary);
   } catch (e) {
     const status = e instanceof RpcError && (e.status === 401 || e.status === 403) ? 401 : 500;

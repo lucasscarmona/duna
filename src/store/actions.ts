@@ -65,7 +65,8 @@ import type {
 import { addDays, logicalDate, nowISO } from '../lib/dates';
 import { uid } from '../lib/id';
 import { createInitialData, isDunaExport, migrateData } from './initial';
-import { emptySyncMeta, useDuna } from './store';
+import { restoreOver } from '../sync/records';
+import { emptySyncMeta, markReplaced, useDuna } from './store';
 
 const data = () => useDuna.getState().data;
 
@@ -1060,7 +1061,11 @@ export function importJSON(text: string): { ok: true } | { ok: false; error: str
     return { ok: false, error: 'O arquivo não é um JSON válido.' };
   }
   if (!isDunaExport(parsed)) return { ok: false, error: 'Esse arquivo não parece ser um backup do Duna.' };
-  const next = migrateData(parsed.data);
+  const backup = migrateData(parsed.data);
+  const s0 = useDuna.getState();
+  // Ligado a uma conta: o backup tem que vencer também na nuvem e nos outros aparelhos.
+  const next = s0.sync.userId ? restoreOver(s0.data, backup, nowISO()) : backup;
+  markReplaced();
   useDuna.setState((s) => {
     s.data = next;
     s.celebration = null;
@@ -1070,6 +1075,7 @@ export function importJSON(text: string): { ok: true } | { ok: false; error: str
 
 /** Apaga tudo deste aparelho, inclusive o vínculo com a conta. */
 export function resetAll(): void {
+  markReplaced();
   useDuna.setState((s) => {
     s.data = createInitialData();
     s.sync = emptySyncMeta();
@@ -1079,6 +1085,7 @@ export function resetAll(): void {
 
 /** Apaga os dados mas continua ligado à mesma conta (depois de apagar na nuvem). */
 export function resetDataKeepAccount(): void {
+  markReplaced();
   useDuna.setState((s) => {
     s.data = createInitialData();
     s.sync = { ...emptySyncMeta(), userId: s.sync.userId };

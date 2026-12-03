@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { parseAuthLink, type AuthLink, type AuthLinkType } from './authLink';
 import { getClient, siteUrl, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './client';
@@ -6,6 +6,16 @@ import { getClient, siteUrl, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './cl
 export interface AuthUser {
   id: string;
   email: string;
+  /** Entra com e-mail e senha (quem só entra com o Google não tem senha no Duna). */
+  hasPassword: boolean;
+  /** Troca de e-mail pedida e ainda não confirmada pelos links. */
+  newEmail: string | null;
+}
+
+function toAuthUser(u: User): AuthUser {
+  const meta = u.app_metadata ?? {};
+  const providers: string[] = Array.isArray(meta.providers) ? meta.providers : meta.provider ? [meta.provider] : [];
+  return { id: u.id, email: u.email ?? '', hasPassword: providers.includes('email'), newEmail: u.new_email || null };
 }
 
 export interface AuthNotice {
@@ -84,7 +94,7 @@ export function initAuth(): void {
   }
   const client = getClient();
   client.auth.onAuthStateChange((event, session) => {
-    const user = session?.user ? { id: session.user.id, email: session.user.email ?? '' } : null;
+    const user = session?.user ? toAuthUser(session.user) : null;
     useAuth.setState((s) => ({ ready: true, user, recovery: event === 'PASSWORD_RECOVERY' ? true : user ? s.recovery : false }));
     // Fora do callback: chamar o Supabase aqui dentro pode travar a sessão.
     setTimeout(() => listeners.forEach((l) => l(user, event)), 0);
@@ -98,6 +108,12 @@ function linkErrorNotice(type: AuthLinkType | null, error: unknown): AuthNotice 
   const msg = error instanceof Error ? error.message : String(error ?? '');
   if (/failed to fetch|network|load failed/i.test(msg)) {
     return { tone: 'error', text: 'Sem conexão com a internet. Abra o link do e-mail de novo quando a internet voltar.' };
+  }
+  if (type === 'email_change') {
+    return {
+      tone: 'error',
+      text: 'Esse link para trocar o e-mail expirou ou já foi usado. Se a troca não aconteceu, peça de novo na tela da conta.',
+    };
   }
   if (type === 'recovery') {
     return {
@@ -119,21 +135,50 @@ function linkErrorNotice(type: AuthLinkType | null, error: unknown): AuthNotice 
 }
 
 /**
- * Só confirma o e-mail, sem entrar na conta neste aparelho: quem entra é a tela
- * onde a conta foi criada (ela fica esperando a confirmação). A sessão que a
- * confirmação gera fica num cliente à parte, só na memória, e é descartada.
+ * Cliente à parte, só na memória: confere um link ou uma senha sem mexer no
+ * login deste aparelho. A sessão que ele abrir é descartada com `discard`.
  */
-async function confirmEmailOnly(tokenHash: string): Promise<void> {
-  const temp = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'duna-auth-confirmacao' },
+function tempClient(): SupabaseClient {
+  return createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'duna-auth-temporario' },
   });
-  const { error } = await temp.auth.verifyOtp({ token_hash: tokenHash, type: 'email' });
-  if (error) throw error;
+}
+
+async function discard(temp: SupabaseClient): Promise<void> {
   try {
     await temp.auth.signOut({ scope: 'local' });
   } catch {
     // Sem problema: essa sessão nunca foi salva.
   }
+}
+
+/**
+ * Só confirma o e-mail, sem entrar na conta neste aparelho: quem entra é a tela
+ * onde a conta foi criada (ela fica esperando a confirmação).
+ */
+async function confirmEmailOnly(tokenHash: string): Promise<void> {
+  const temp = tempClient();
+  const { error } = await temp.auth.verifyOtp({ token_hash: tokenHash, type: 'email' });
+  if (error) throw error;
+  await discard(temp);
+}
+
+/**
+ * Confirma a troca de e-mail, também sem entrar na conta aqui. Com a "troca
+ * segura" do Supabase (o padrão), chegam dois links, um no endereço atual e
+ * outro no novo, e a troca só vale depois dos dois: devolve false no primeiro.
+ */
+async function confirmEmailChange(tokenHash: string): Promise<boolean> {
+  const temp = tempClient();
+  const { data, error } = await temp.auth.verifyOtp({ token_hash: tokenHash, type: 'email_change' });
+  if (error) throw error;
+  if (!data.session) return false;
+  await discard(temp);
+  // Quem está na conta neste aparelho passa a ver o e-mail novo.
+  const client = getClient();
+  const { data: current } = await client.auth.getSession();
+  if (current.session) await client.auth.refreshSession();
+  return true;
 }
 
 /** Abre o link do e-mail: confirma o cadastro ou entra para criar uma nova senha. */
@@ -147,6 +192,16 @@ async function openAuthLink(link: AuthLink): Promise<void> {
     if (link.type === 'email') {
       await confirmEmailOnly(link.tokenHash);
       useAuth.setState({ notice: { tone: 'ok', text: CONFIRMED_TEXT, emailConfirmed: true } });
+    } else if (link.type === 'email_change') {
+      const done = await confirmEmailChange(link.tokenHash);
+      useAuth.setState({
+        notice: done
+          ? { tone: 'ok', text: 'E-mail trocado! De agora em diante, entre no Duna com o endereço novo.' }
+          : {
+              tone: 'info',
+              text: 'Confirmado deste lado. Para concluir a troca, abra também o link que enviamos para o outro endereço (olhe no spam).',
+            },
+      });
     } else {
       const client = getClient();
       await client.auth.getSession(); // espera o login salvo carregar
@@ -160,7 +215,11 @@ async function openAuthLink(link: AuthLink): Promise<void> {
   }
 }
 
+const WRONG_CURRENT_PASSWORD = 'current password is incorrect';
+
 const MESSAGES: [RegExp, string][] = [
+  [/current password/i, 'A senha atual está incorreta.'],
+  [/reauthentication/i, 'Por segurança, saia e entre de novo na conta antes de trocar a senha.'],
   [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
   [/email not confirmed/i, 'Confirme seu e-mail pelo link que enviamos antes de entrar.'],
   [/already registered|already been registered|user already exists/i, 'Já existe uma conta com esse e-mail. Tente entrar.'],
@@ -240,6 +299,39 @@ export async function setNewPassword(password: string): Promise<void> {
   const { error } = await getClient().auth.updateUser({ password });
   if (error) throw error;
   useAuth.setState({ recovery: false });
+}
+
+/**
+ * Troca a senha de quem está na conta. Confere a senha atual antes (num
+ * cliente à parte), para ninguém trocar a senha só por pegar o celular
+ * destravado.
+ */
+export async function changePassword(current: string, next: string): Promise<void> {
+  const email = useAuth.getState().user?.email;
+  if (!email) throw new Error('Entre na conta para trocar a senha.');
+  const temp = tempClient();
+  const { error: wrong } = await temp.auth.signInWithPassword({ email, password: current });
+  if (wrong) throw /invalid login credentials/i.test(wrong.message) ? new Error(WRONG_CURRENT_PASSWORD) : wrong;
+  await discard(temp);
+  const { error } = await getClient().auth.updateUser({ password: next, current_password: current });
+  if (error) throw error;
+}
+
+/**
+ * Pede a troca do e-mail da conta. O Supabase manda um link para o endereço
+ * novo e, com a troca segura (o padrão), outro para o atual. Até confirmar,
+ * nada muda: o endereço pedido aparece em `user.newEmail`.
+ */
+export async function changeEmail(newEmail: string): Promise<void> {
+  const { error } = await getClient().auth.updateUser({ email: newEmail.trim() }, { emailRedirectTo: siteUrl() });
+  if (error) throw error;
+}
+
+/** Mensagem de erro ao pedir a troca de e-mail. */
+export function emailChangeErrorMessage(error: unknown): string {
+  const msg = error instanceof Error ? error.message : '';
+  if (/already (been )?registered|already exists|email_exists/i.test(msg)) return 'Esse e-mail já é usado por outra conta do Duna.';
+  return authErrorMessage(error);
 }
 
 export async function signOutFromAccount(): Promise<void> {

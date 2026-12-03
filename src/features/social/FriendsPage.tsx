@@ -19,7 +19,7 @@ import {
   type SocialCard,
 } from '../../domain/social';
 import { addDays, formatRange } from '../../lib/dates';
-import { PRIVACY_URL } from '../../lib/links';
+import { PRIVACY_URL, TERMS_URL } from '../../lib/links';
 import { useToday } from '../../store/hooks';
 import { useData } from '../../store/store';
 import { toast } from '../../store/toasts';
@@ -29,12 +29,14 @@ import {
   activateSocial,
   answerChallenge,
   answerFriend,
+  blockPerson,
   deactivateSocial,
   dismissInvite,
   findByCode,
   refreshSocial,
   removeFriend,
   requestFriend,
+  unblockPerson,
   useSocial,
   type SocialResult,
 } from '../../sync/social';
@@ -124,6 +126,10 @@ function Intro({ hasInvite }: { hasInvite: boolean }) {
         apagado. Detalhes na{' '}
         <a href={PRIVACY_URL} target="_blank" rel="noreferrer" className="text-ouro underline-offset-2 hover:underline">
           política de privacidade
+        </a>{' '}
+        e, sobre as regras do social, nos{' '}
+        <a href={TERMS_URL} target="_blank" rel="noreferrer" className="text-ouro underline-offset-2 hover:underline">
+          termos de uso
         </a>
         .
       </p>
@@ -290,18 +296,18 @@ function AddFriendForm({ onClose, myCode }: { onClose: () => void; myCode: strin
 /* ------------------------------------------------------------------ */
 
 function FriendSheet({ entry, onClose }: { entry: RankedEntry | null; onClose: () => void }) {
-  const [confirm, setConfirm] = useState(false);
+  const [confirm, setConfirm] = useState<'remover' | 'bloquear' | null>(null);
   const [busy, setBusy] = useState(false);
   const close = () => {
-    setConfirm(false);
+    setConfirm(null);
     onClose();
   };
   const remove = async () => {
     if (!entry) return;
     setBusy(true);
-    const r = await removeFriend(entry.codigo);
+    const r = confirm === 'bloquear' ? await blockPerson(entry.codigo, entry.nome) : await removeFriend(entry.codigo);
     setBusy(false);
-    if (notify(r.ok ? { ok: true, message: `${entry.nome} saiu da sua lista de amigos.` } : r)) close();
+    if (notify(r.ok && confirm === 'remover' ? { ok: true, message: `${entry.nome} saiu da sua lista de amigos.` } : r)) close();
   };
   return (
     <Sheet open={entry !== null} onClose={close} title={entry?.nome ?? ''} size="sm">
@@ -333,20 +339,29 @@ function FriendSheet({ entry, onClose }: { entry: RankedEntry | null; onClose: (
           {!entry.eu &&
             (confirm ? (
               <div className="grid gap-2 rounded-xl border border-brasa/40 bg-brasa/8 p-3">
-                <p className="text-[13.5px]">Desfazer a amizade com {entry.nome}? Vocês deixam de se ver no ranking.</p>
+                <p className="text-[13.5px]">
+                  {confirm === 'bloquear'
+                    ? `Bloquear ${entry.nome}? A amizade é desfeita e essa pessoa não consegue mais achar você nem mandar pedidos. Ela não é avisada.`
+                    : `Desfazer a amizade com ${entry.nome}? Vocês deixam de se ver no ranking.`}
+                </p>
                 <div className="flex justify-end gap-2">
-                  <Button variant="ghost" size="sm" onClick={() => setConfirm(false)}>
+                  <Button variant="ghost" size="sm" onClick={() => setConfirm(null)}>
                     Cancelar
                   </Button>
                   <Button variant="danger" size="sm" disabled={busy} onClick={() => void remove()}>
-                    Desfazer amizade
+                    {confirm === 'bloquear' ? 'Bloquear' : 'Desfazer amizade'}
                   </Button>
                 </div>
               </div>
             ) : (
-              <button type="button" onClick={() => setConfirm(true)} className="justify-self-start text-[13px] text-texto-3 hover:text-brasa">
-                Desfazer amizade
-              </button>
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                <button type="button" onClick={() => setConfirm('remover')} className="text-[13px] text-texto-3 hover:text-brasa">
+                  Desfazer amizade
+                </button>
+                <button type="button" onClick={() => setConfirm('bloquear')} className="text-[13px] text-texto-3 hover:text-brasa">
+                  Bloquear
+                </button>
+              </div>
             ))}
         </div>
       )}
@@ -485,10 +500,17 @@ function ChallengeCard({ challenge: c, today, onOpen }: { challenge: Challenge; 
 function Requests() {
   const received = useSocial((s) => s.state?.recebidos ?? []);
   const [busy, setBusy] = useState<string | null>(null);
+  const [blocking, setBlocking] = useState<{ codigo: string; nome: string } | null>(null);
   if (!received.length) return null;
   const answer = async (code: string, accept: boolean) => {
     setBusy(code);
     notify(await answerFriend(code, accept));
+    setBusy(null);
+  };
+  const block = async () => {
+    if (!blocking) return;
+    setBusy(blocking.codigo);
+    if (notify(await blockPerson(blocking.codigo, blocking.nome))) setBlocking(null);
     setBusy(null);
   };
   return (
@@ -497,11 +519,20 @@ function Requests() {
         {received.map((r) => (
           <li key={r.codigo} className="flex flex-wrap items-center gap-3 rounded-xl border border-ouro/30 bg-ouro/5 px-3 py-2.5">
             <FriendAvatar card={r} />
-            <span className="min-w-0 flex-1">
+            {/* Sem espaço para nome e botões na mesma linha (celular), os botões descem. */}
+            <span className="min-w-0 grow basis-32">
               <span className="block truncate text-[14.5px] font-semibold">{r.nome}</span>
               <span className="font-game text-[12.5px] text-crepusculo-claro">NÍVEL {r.nivel}</span>
             </span>
-            <span className="flex gap-2">
+            <span className="ml-auto flex items-center gap-2">
+              <button
+                type="button"
+                disabled={busy === r.codigo}
+                onClick={() => setBlocking({ codigo: r.codigo, nome: r.nome })}
+                className="px-1 text-[13px] text-texto-3 hover:text-brasa disabled:opacity-50"
+              >
+                Bloquear
+              </button>
               <Button variant="ghost" size="sm" disabled={busy === r.codigo} onClick={() => void answer(r.codigo, false)}>
                 Recusar
               </Button>
@@ -512,7 +543,62 @@ function Requests() {
           </li>
         ))}
       </ul>
+      <Sheet
+        open={blocking !== null}
+        onClose={() => setBlocking(null)}
+        title={`Bloquear ${blocking?.nome ?? ''}?`}
+        size="sm"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setBlocking(null)}>
+              Cancelar
+            </Button>
+            <Button variant="danger" className="ml-auto" disabled={busy !== null} onClick={() => void block()}>
+              Bloquear
+            </Button>
+          </>
+        }
+      >
+        <p className="text-[14px] text-texto-2">
+          O pedido some e essa pessoa não consegue mais achar você nem mandar pedidos. Ela não é avisada. Dá para desbloquear depois, em Chamar
+          amigos.
+        </p>
+      </Sheet>
     </Section>
+  );
+}
+
+function BlockedList() {
+  const blocked = useSocial((s) => s.state?.bloqueados ?? []);
+  const [busy, setBusy] = useState<number | null>(null);
+  if (!blocked.length) return null;
+  const unblock = async (id: number) => {
+    setBusy(id);
+    notify(await unblockPerson(id));
+    setBusy(null);
+  };
+  return (
+    <details className="group">
+      <summary className="cursor-pointer text-[13px] font-medium text-texto-2 hover:text-texto">
+        Pessoas bloqueadas ({blocked.length})
+      </summary>
+      <ul className="mt-2 grid gap-1.5">
+        {blocked.map((b) => (
+          <li key={b.id} className="flex items-center gap-3 rounded-xl border border-linha px-3 py-2">
+            {b.visual && <FriendAvatar card={{ nome: b.nome ?? '', visual: b.visual }} className="size-8" />}
+            <span className="min-w-0 flex-1 truncate text-[14px]">{b.nome ?? 'Pessoa que saiu do social'}</span>
+            <button
+              type="button"
+              disabled={busy === b.id}
+              onClick={() => void unblock(b.id)}
+              className="text-[13px] text-texto-3 hover:text-texto disabled:opacity-50"
+            >
+              Desbloquear
+            </button>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
@@ -577,7 +663,7 @@ function Active({ adding, setAdding }: { adding: boolean; setAdding: (v: boolean
           action={<span className="text-[12.5px] text-texto-3">{formatRange(week, addDays(week, 6))}</span>}
         >
           <p className="-mt-1 text-[12.5px] text-texto-3">
-            Porcentagem da rotina cumprida de segunda a domingo. Parcial vale meio, pulada com motivo não conta e hoje só entra o que já começou.
+            Porcentagem da rotina cumprida de segunda a domingo. Parcial e pulada com motivo valem meio, e hoje só entra o que já começou.
           </p>
           <ol className="grid gap-2">
             {ranking.map((e) => (
@@ -619,6 +705,7 @@ function Active({ adding, setAdding }: { adding: boolean; setAdding: (v: boolean
           <Section title="Chamar amigos">
             <MyCode code={state.perfil.codigo} />
             <SentRequests />
+            <BlockedList />
             <LeaveSocial />
           </Section>
         </div>

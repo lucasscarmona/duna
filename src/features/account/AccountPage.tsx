@@ -5,12 +5,15 @@ import { GoogleLogo } from '../../components/GoogleLogo';
 import { Lockup } from '../../components/Logo';
 import { Button } from '../../components/ui/Button';
 import { Field, PasswordInput, Segmented } from '../../components/ui/controls';
-import { PRIVACY_URL } from '../../lib/links';
+import { PRIVACY_URL, TERMS_URL } from '../../lib/links';
 import { useData } from '../../store/store';
 import {
   authErrorMessage,
+  changeEmail,
+  changePassword,
   clearAuthNotice,
   CONFIRMED_TEXT,
+  emailChangeErrorMessage,
   isEmailNotConfirmed,
   resendConfirmation,
   sendPasswordReset,
@@ -21,6 +24,7 @@ import {
   signUp,
   useAuth,
   type AuthNotice,
+  type AuthUser,
 } from '../../sync/auth';
 import { clearLocalAfterSignOut, deleteAccount, flushBeforeSignOut, syncNow, useSync } from '../../sync/engine';
 import { disablePushForSignOut } from '../../sync/push';
@@ -312,7 +316,11 @@ function SignInForm({ notice }: { notice: AuthNotice | null }) {
       </form>
       <p className="text-[12.5px] text-texto-3">
         O que você já tem neste aparelho vai junto para a conta. Seus dados ficam protegidos: outras pessoas não têm acesso a eles. Ao criar uma
-        conta, você concorda com a{' '}
+        conta, você concorda com os{' '}
+        <a href={TERMS_URL} target="_blank" rel="noopener" className="text-texto-2 underline hover:text-texto">
+          termos de uso
+        </a>{' '}
+        e a{' '}
         <a href={PRIVACY_URL} target="_blank" rel="noopener" className="text-texto-2 underline hover:text-texto">
           política de privacidade
         </a>
@@ -410,7 +418,154 @@ export function SyncStatusLine() {
   );
 }
 
-function AccountPanel({ email }: { email: string }) {
+/** Trocar a senha (conferindo a atual). */
+function ChangePasswordForm({ email, onDone, onCancel }: { email: string; onDone: (message: string) => void; onCancel: () => void }) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (!current) return setError('Digite a senha atual.');
+    if (next.length < MIN_PASSWORD) return setError(`A nova senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.`);
+    if (next === current) return setError('A nova senha precisa ser diferente da atual.');
+    setBusy(true);
+    try {
+      await changePassword(current, next);
+      onDone('Senha trocada. Da próxima vez que entrar em outro aparelho, use a senha nova.');
+    } catch (err) {
+      setError(authErrorMessage(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="card grid gap-4 p-4" onSubmit={submit} noValidate aria-labelledby="trocar-senha-titulo">
+      <h2 id="trocar-senha-titulo" className="text-[17px] font-semibold">
+        Trocar senha
+      </h2>
+      {/* Para o gerenciador de senhas saber de qual conta é a senha nova. */}
+      <input type="email" autoComplete="username" value={email} readOnly hidden />
+      <Field label="Senha atual" htmlFor="senha-atual">
+        <PasswordInput id="senha-atual" autoComplete="current-password" value={current} onChange={setCurrent} autoFocus />
+      </Field>
+      <Field label="Nova senha" htmlFor="senha-nova" hint={`Pelo menos ${MIN_PASSWORD} caracteres.`}>
+        <PasswordInput id="senha-nova" autoComplete="new-password" value={next} onChange={setNext} />
+      </Field>
+      {error && <Notice tone="error">{error}</Notice>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={busy} icon={busy ? <LoaderCircle size={16} className="animate-spin" /> : undefined}>
+          Salvar nova senha
+        </Button>
+        <Button variant="ghost" disabled={busy} onClick={onCancel}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Trocar o e-mail: só vale depois de confirmar pelos links que chegam por e-mail. */
+function ChangeEmailForm({ current, onDone, onCancel }: { current: string; onDone: (message: string) => void; onCancel: () => void }) {
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const next = email.trim();
+    if (!next) return setError('Digite o novo e-mail.');
+    if (next.toLowerCase() === current.toLowerCase()) return setError('Esse já é o e-mail da sua conta.');
+    setBusy(true);
+    try {
+      await changeEmail(next);
+      onDone(
+        `Enviamos um link de confirmação para ${next} e, por segurança, outro para ${current}. A troca vale depois que você abrir os dois (olhe também no spam). Até lá, continue entrando com o e-mail atual.`,
+      );
+    } catch (err) {
+      setError(emailChangeErrorMessage(err));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className="card grid gap-4 p-4" onSubmit={submit} noValidate aria-labelledby="trocar-email-titulo">
+      <h2 id="trocar-email-titulo" className="text-[17px] font-semibold">
+        Trocar e-mail
+      </h2>
+      <Field label="Novo e-mail" htmlFor="email-novo">
+        <input
+          id="email-novo"
+          type="email"
+          className="field"
+          autoComplete="email"
+          inputMode="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="voce@exemplo.com"
+          autoFocus
+        />
+      </Field>
+      {error && <Notice tone="error">{error}</Notice>}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="primary" disabled={busy} icon={busy ? <LoaderCircle size={16} className="animate-spin" /> : undefined}>
+          Enviar confirmação
+        </Button>
+        <Button variant="ghost" disabled={busy} onClick={onCancel}>
+          Cancelar
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** E-mail da conta, troca pendente e os links para trocar senha e e-mail. */
+function AccountAccess({ user }: { user: AuthUser }) {
+  const [open, setOpen] = useState<'senha' | 'email' | null>(null);
+  const [done, setDone] = useState('');
+  const finish = (message: string) => {
+    setOpen(null);
+    setDone(message);
+  };
+  const toggle = (which: 'senha' | 'email') => {
+    setDone('');
+    setOpen((o) => (o === which ? null : which));
+  };
+
+  return (
+    <div className="grid gap-3">
+      <div className="grid gap-1.5">
+        <h1 className="text-[26px] font-semibold">Sua conta</h1>
+        <p className="text-[14.5px] break-all text-texto-2">{user.email}</p>
+        {user.newEmail && !done && (
+          <p className="text-[13px] text-texto-3">
+            Troca para <strong className="break-all text-texto-2">{user.newEmail}</strong> esperando a confirmação pelos links do e-mail.
+          </p>
+        )}
+      </div>
+      {user.hasPassword ? (
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <button type="button" onClick={() => toggle('senha')} aria-expanded={open === 'senha'} className="text-[14px] text-ouro hover:underline">
+            Trocar senha
+          </button>
+          <button type="button" onClick={() => toggle('email')} aria-expanded={open === 'email'} className="text-[14px] text-ouro hover:underline">
+            Trocar e-mail
+          </button>
+        </div>
+      ) : (
+        <p className="text-[13px] text-texto-3">Você entra com o Google, então não há senha do Duna para trocar.</p>
+      )}
+      {done && <Notice tone="ok">{done}</Notice>}
+      {open === 'senha' && <ChangePasswordForm email={user.email} onDone={finish} onCancel={() => setOpen(null)} />}
+      {open === 'email' && <ChangeEmailForm current={user.email} onDone={finish} onCancel={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function AccountPanel({ user }: { user: AuthUser }) {
   const navigate = useNavigate();
   const onboarded = useData((d) => d.settings.onboarded);
   const syncing = useSync((s) => s.status === 'syncing');
@@ -437,10 +592,7 @@ function AccountPanel({ email }: { email: string }) {
 
   return (
     <div className="grid gap-5">
-      <div className="grid gap-1.5">
-        <h1 className="text-[26px] font-semibold">Sua conta</h1>
-        <p className="text-[14.5px] break-all text-texto-2">{email}</p>
-      </div>
+      <AccountAccess user={user} />
       <div className="card grid gap-3 p-4 text-[14px]">
         <SyncStatusLine />
         <Button size="sm" className="justify-self-start" icon={<RefreshCw size={15} />} disabled={syncing} onClick={() => void syncNow()}>
@@ -599,7 +751,7 @@ export function AccountPage() {
           <Notice tone={notice.tone}>{notice.text}</Notice>
         </div>
       )}
-      {user ? <AccountPanel email={user.email} /> : <SignInForm notice={notice} />}
+      {user ? <AccountPanel user={user} /> : <SignInForm notice={notice} />}
     </Shell>
   );
 }

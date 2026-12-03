@@ -390,6 +390,24 @@ export async function removeFriend(code: string): Promise<SocialResult> {
   return { ok: true };
 }
 
+/**
+ * Bloqueia: desfaz a amizade (ou o pedido) e a pessoa não consegue mais achar
+ * você nem mandar pedidos. Ela não é avisada.
+ */
+export async function blockPerson(code: string, name: string): Promise<SocialResult> {
+  const { error } = await call('social_bloquear', { p_codigo: code });
+  if (error) return { ok: false, message: error };
+  await refreshSocial();
+  return { ok: true, message: `${name} foi bloqueado(a).` };
+}
+
+export async function unblockPerson(id: number): Promise<SocialResult> {
+  const { error } = await call('social_desbloquear', { p_id: id });
+  if (error) return { ok: false, message: error };
+  await refreshSocial();
+  return { ok: true, message: 'Desbloqueado(a). A pessoa pode achar você de novo pelo código.' };
+}
+
 export interface ChallengeInput {
   title: string;
   type: ChallengeType;
