@@ -35,6 +35,8 @@ create table if not exists privado.registros_uso (
 
 comment on table privado.registros_uso is 'Quanto cada conta ocupa na tabela registros (mantido por gatilhos e recalculado aos domingos).';
 revoke all on table privado.registros_uso from public, anon, authenticated;
+-- RLS ligado e sem regras: só as funções do banco (donas da tabela) leem e gravam aqui.
+alter table privado.registros_uso enable row level security;
 
 -- Gatilhos por comando (uma conta só atualiza uma linha por envio, não uma por item).
 create or replace function privado.registros_uso_inserir()
@@ -555,6 +557,8 @@ comment on table privado.erros is 'Erros do app (sem dados da pessoa). Apagados 
 create index if not exists erros_criado_em_idx on privado.erros (criado_em);
 create index if not exists erros_ultimo_em_idx on privado.erros (ultimo_em);
 revoke all on table privado.erros from public, anon, authenticated;
+-- RLS ligado e sem regras: só as funções do banco (donas da tabela) leem e gravam aqui.
+alter table privado.erros enable row level security;
 
 -- O app chama quando algo quebra. O mesmo erro na mesma versão só soma "vezes".
 -- No máximo 200 erros diferentes por dia (ninguém consegue encher o banco com isso).
