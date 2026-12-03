@@ -13,6 +13,7 @@ import {
   equipItem,
   redeemReward,
   resetAll,
+  rewardChallenges,
   saveReward,
   undoSpend,
   unlockAchievements,
@@ -159,5 +160,17 @@ describe('missões do dia', () => {
     bumpHabit(habitId, '2026-12-02'); // desmarca
     reconcileMissions();
     expect(amber()).toBeLessThan(paid);
+  });
+});
+
+describe('desafios em grupo', () => {
+  it('paga cada desafio uma vez só', () => {
+    const before = computeTotals(data().ledger);
+    expect(rewardChallenges([{ id: 'd1', title: 'Semana constante' }])).toBe(1);
+    expect(rewardChallenges([{ id: 'd1', title: 'Semana constante' }, { id: 'd2', title: 'Foco' }])).toBe(1);
+    const after = computeTotals(data().ledger);
+    expect(after.amber - before.amber).toBe(120);
+    expect(after.xp - before.xp).toBe(40);
+    expect(data().ledger['xp:desafio:d1']).toMatchObject({ source: 'desafio', label: 'Desafio: Semana constante', date: '2026-12-02' });
   });
 });

@@ -15,6 +15,7 @@ import { TrashPage } from './features/notes/TrashPage';
 import { Onboarding } from './features/onboarding/Onboarding';
 import { RoutinePage } from './features/routine/RoutinePage';
 import { SettingsPage } from './features/settings/SettingsPage';
+import { FriendsPage } from './features/social/FriendsPage';
 import { StatsPage } from './features/stats/StatsPage';
 import { TodayPage } from './features/today/TodayPage';
 import { purgeTrash } from './store/actions';
@@ -117,6 +118,7 @@ export default function App() {
           <Route path="personagem/loja" element={<ShopPage />} />
           <Route path="personagem/conquistas" element={<AchievementsPage />} />
           <Route path="personagem/estatisticas" element={<StatsPage />} />
+          <Route path="amigos" element={<FriendsPage />} />
           <Route path="configuracoes" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

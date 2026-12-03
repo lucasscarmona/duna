@@ -11,11 +11,14 @@ import { setupPWA } from './pwa';
 import { initAuth } from './sync/auth';
 import { startAutoSync } from './sync/engine';
 import { startPushSync } from './sync/push';
+import { captureInvite, startSocialSync } from './sync/social';
 
 // Antes de desenhar o app: o login lê (e limpa) os links que chegam por e-mail.
 setupPWA();
+captureInvite();
 startAutoSync();
 startPushSync();
+startSocialSync();
 initAuth();
 
 createRoot(document.getElementById('root')!).render(

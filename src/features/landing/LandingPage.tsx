@@ -20,6 +20,7 @@ import {
   Swords,
   Target,
   Timer,
+  Users,
   WifiOff,
   type LucideIcon,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ import { TaskIcon } from '../../components/icons';
 import { ProgressBar } from '../../components/ui/controls';
 import { colorHex } from '../../domain/constants';
 import { LANDMARKS } from '../../domain/journey';
+import { useSocial } from '../../sync/social';
 import type { CharacterLook, TaskColorId } from '../../domain/types';
 import { landmarkRects } from '../../game/landmarks';
 import { Mascot } from '../../game/Mascot';
@@ -351,6 +353,10 @@ const FAQ: { q: string; a: ReactNode }[] = [
     q: 'E se eu não der conta de um dia?',
     a: 'Nada de punição: ninguém perde XP. A sequência conta os dias com 70% da rotina, tarefas puladas com motivo não quebram nada e os escudos seguram os dias mais difíceis.',
   },
+  {
+    q: 'Dá para usar com amigos?',
+    a: 'Dá, se você quiser. Com uma conta, ative "Amigos" e mande o seu link: vocês comparam a constância da semana (a porcentagem da rotina cumprida, não quem faz mais) e criam desafios em grupo. Amigos nunca veem os nomes das suas tarefas, a agenda ou as notas.',
+  },
   { q: 'Consigo levar minha agenda para o Google Agenda?', a: 'Sim. Na Agenda, use "Exportar" para gerar um arquivo .ics com a agenda e a rotina, que abre no Google Agenda, no Calendário do iPhone e no Outlook.' },
   {
     q: 'O que vocês fazem com os meus dados?',
@@ -369,6 +375,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
 
 export function LandingPage() {
   const onboarded = useData((d) => d.settings.onboarded);
+  const invite = useSocial((s) => s.invite);
   const start = onboarded ? { to: '/', label: 'Abrir o Duna' } : { to: '/boas-vindas', label: 'Começar minha jornada' };
 
   useEffect(() => {
@@ -407,6 +414,15 @@ export function LandingPage() {
           <NightSky />
           <div className="relative mx-auto grid w-full max-w-[1120px] gap-12 px-5 pt-12 pb-40 sm:px-8 sm:pt-20 sm:pb-44 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-center lg:gap-16">
             <div className="grid justify-items-start gap-6 animate-entra">
+              {invite && (
+                <p className="flex items-start gap-2.5 rounded-2xl border border-ouro/45 bg-[color-mix(in_srgb,var(--color-pedra)_90%,var(--color-ouro))] px-4 py-3 text-[14px] text-texto" role="status">
+                  <Users size={18} className="mt-0.5 shrink-0 text-ouro" aria-hidden="true" />
+                  <span>
+                    <strong>Você recebeu um convite de amizade no Duna.</strong>{' '}
+                    {onboarded ? 'Abra o Duna e responda na tela Amigos.' : 'Comece sua jornada (leva 1 minuto) e responda na tela Amigos.'}
+                  </span>
+                </p>
+              )}
               <p className="inline-flex items-center gap-2 rounded-full border border-linha-forte bg-pedra/70 px-3 py-1 text-[12.5px] font-medium text-texto-2">
                 <Sparkles size={14} className="text-ouro" aria-hidden="true" /> Grátis · sem anúncios · funciona offline
               </p>
@@ -513,6 +529,7 @@ export function LandingPage() {
               [CalendarRange, 'Calendário do mês'],
               [FileDown, 'Exporta para o Google Agenda'],
               [Percent, 'Estatísticas da semana e do mês'],
+              [Users, 'Ranking e desafios com amigos'],
               [WifiOff, 'Funciona sem internet'],
             ].map(([Icon, label]) => {
               const I = Icon as LucideIcon;

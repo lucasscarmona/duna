@@ -160,7 +160,9 @@ export type LedgerSource =
   /** As missões do dia todas cumpridas (sourceId = data). */
   | 'missoes'
   /** Sessão do modo foco completa (sourceId = id da sessão). */
-  | 'foco';
+  | 'foco'
+  /** Desafio em grupo cumprido (sourceId = id do desafio no servidor). */
+  | 'desafio';
 
 /**
  * Linha do extrato de XP e Âmbar. id = `xp:{source}:{sourceId}`.
