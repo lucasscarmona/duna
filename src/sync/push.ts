@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { buildReminders } from '../domain/reminders';
+import { isIOSBrowserTab } from '../lib/device';
 import { useDuna } from '../store/store';
 import { onAuthChange, useAuth } from './auth';
 import { getClient } from './client';
@@ -71,18 +72,10 @@ function sameKey(a: ArrayBuffer | null | undefined, b: Uint8Array): boolean {
   return x.length === b.length && x.every((v, i) => v === b[i]);
 }
 
-function isStandalone(): boolean {
-  return window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
-}
-
-function isIOS(): boolean {
-  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-}
-
 export function pushSupport(): 'ok' | 'ios-install' | 'unsupported' {
   if (typeof window === 'undefined') return 'unsupported';
   if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) return 'ok';
-  return isIOS() && !isStandalone() ? 'ios-install' : 'unsupported';
+  return isIOSBrowserTab() ? 'ios-install' : 'unsupported';
 }
 
 /** "iPhone · Safari", "Android · Chrome"… para a pessoa reconhecer o aparelho. */

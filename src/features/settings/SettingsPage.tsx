@@ -5,14 +5,14 @@ import { Page } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { Field, Segmented, Toggle } from '../../components/ui/controls';
 import { Sheet } from '../../components/ui/Sheet';
-import { toISODate } from '../../lib/dates';
+import { backupFileName, downloadText } from '../../lib/download';
 import { exportJSON, importJSON, resetAll, resetDataKeepAccount, updateSettings } from '../../store/actions';
 import { useData } from '../../store/store';
 import { toast } from '../../store/toasts';
 import { useAuth } from '../../sync/auth';
-import { deleteCloudData } from '../../sync/engine';
+import { deleteCloudData, syncBeforeRestore } from '../../sync/engine';
 import { SyncStatusLine } from '../account/AccountPage';
-import { PRIVACY_URL } from '../../lib/links';
+import { PRIVACY_URL, TERMS_URL } from '../../lib/links';
 import { NAME_MAX } from '../../domain/constants';
 import { RemindersSection } from './RemindersSection';
 
@@ -33,6 +33,7 @@ export function SettingsPage() {
   const [importText, setImportText] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const [importing, setImporting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const user = useAuth((s) => s.user);
 
@@ -55,15 +56,7 @@ export function SettingsPage() {
   };
 
   const download = () => {
-    const blob = new Blob([exportJSON()], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `duna-backup-${toISODate(new Date())}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadText(backupFileName(), exportJSON());
     toast('Backup baixado');
   };
 
@@ -75,13 +68,27 @@ export function SettingsPage() {
     reader.readAsText(file);
   };
 
-  const confirmImport = () => {
-    if (importText === null) return;
-    const r = importJSON(importText);
+  const closeImport = () => {
     setImportText(null);
     if (fileRef.current) fileRef.current.value = '';
-    if (r.ok) toast('Backup restaurado');
-    else toast(r.error, { tone: 'error' });
+  };
+
+  const confirmImport = async () => {
+    if (importText === null) return;
+    setImporting(true);
+    try {
+      // Com a conta conectada, o backup também troca o que está na nuvem: precisa de internet.
+      if (!(await syncBeforeRestore())) {
+        toast('Sem conexão com a sua conta. Conecte-se à internet para restaurar o backup.', { tone: 'error' });
+        return;
+      }
+      const r = importJSON(importText);
+      closeImport();
+      if (r.ok) toast('Backup restaurado');
+      else toast(r.error, { tone: 'error' });
+    } finally {
+      setImporting(false);
+    }
   };
 
   return (
@@ -238,7 +245,7 @@ export function SettingsPage() {
             {confirmReset ? (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[14px] text-texto-2">
-                  {user ? 'Apagar tudo deste aparelho e da sua conta na nuvem?' : 'Apagar tudo deste aparelho?'} Não dá para desfazer.
+                  {user ? 'Apagar tudo deste aparelho, da sua conta na nuvem e dos outros aparelhos conectados?' : 'Apagar tudo deste aparelho?'} Não dá para desfazer.
                 </span>
                 <Button variant="danger" disabled={resetting} onClick={() => void eraseEverything()}>
                   Apagar tudo
@@ -256,7 +263,7 @@ export function SettingsPage() {
         </Section>
 
         <Section title="Sobre">
-          <p className="text-[14px] text-texto-2">Duna {__APP_VERSION__}</p>
+          <p className="text-[14px] text-texto-2">Versão {__APP_VERSION__}</p>
           <a
             href="https://github.com/lucasscarmona/duna"
             target="_blank"
@@ -273,6 +280,14 @@ export function SettingsPage() {
           >
             Política de privacidade <ExternalLink size={14} aria-hidden="true" />
           </a>
+          <a
+            href={TERMS_URL}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center gap-1.5 text-[14px] text-ouro hover:underline"
+          >
+            Termos de uso <ExternalLink size={14} aria-hidden="true" />
+          </a>
         </Section>
       </div>
 
@@ -280,22 +295,25 @@ export function SettingsPage() {
         <Sheet
           open
           size="sm"
-          onClose={() => setImportText(null)}
+          onClose={closeImport}
           title="Restaurar backup?"
           footer={
             <>
               <div className="flex-1" />
-              <Button variant="ghost" onClick={() => setImportText(null)}>
+              <Button variant="ghost" onClick={closeImport}>
                 Cancelar
               </Button>
-              <Button variant="danger" onClick={confirmImport}>
-                Substituir dados
+              <Button variant="danger" disabled={importing} onClick={() => void confirmImport()}>
+                {importing ? 'Restaurando…' : 'Substituir dados'}
               </Button>
             </>
           }
         >
           <p className="text-[14px] text-texto-2">
-            Os dados deste aparelho serão substituídos pelos do arquivo. Se quiser guardar o que tem agora, baixe um backup antes.
+            {user
+              ? 'Os dados deste aparelho e da sua conta serão substituídos pelos do arquivo, também nos outros aparelhos conectados.'
+              : 'Os dados deste aparelho serão substituídos pelos do arquivo.'}{' '}
+            Se quiser guardar o que tem agora, baixe um backup antes.
           </p>
         </Sheet>
       )}

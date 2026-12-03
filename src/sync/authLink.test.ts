@@ -13,6 +13,12 @@ describe('parseAuthLink', () => {
     expect(link).toEqual({ kind: 'token', tokenHash: 'abc', type: 'recovery' });
   });
 
+  it('lê o link de troca de e-mail', () => {
+    const { link, cleanUrl } = parseAuthLink('https://meuduna.com/?token_hash=xyz&type=email_change');
+    expect(link).toEqual({ kind: 'token', tokenHash: 'xyz', type: 'email_change' });
+    expect(cleanUrl).toBe('https://meuduna.com/#/conta');
+  });
+
   it('aceita o tipo antigo "signup" como confirmação de e-mail', () => {
     expect(parseAuthLink('https://meuduna.com/?token_hash=abc&type=signup').link).toMatchObject({ type: 'email' });
   });

@@ -1,6 +1,6 @@
 import { CalendarClock, CalendarDays, NotebookPen, Settings, Sun, UserRound, Users, type LucideIcon } from 'lucide-react';
-import { useEffect, type ReactNode } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { PixelAvatar } from '../../game/PixelAvatar';
 import { MISSION_BONUS } from '../../domain/missions';
 import { ensureMissions, reconcileMissions, unlockAchievements } from '../../store/actions';
@@ -12,7 +12,8 @@ import { useAuth } from '../../sync/auth';
 import { useSync } from '../../sync/engine';
 import { useSocial } from '../../sync/social';
 import { Celebration } from '../Celebration';
-import { Lockup } from '../Logo';
+import { ErrorBoundary } from '../ErrorBoundary';
+import { Lockup, LogoMark } from '../Logo';
 import { ProgressBar } from '../ui/controls';
 import { Toaster } from '../ui/feedback';
 
@@ -129,7 +130,22 @@ function SidebarCharacter() {
   );
 }
 
+/** Enquanto o arquivo da tela chega. Só aparece se demorar, para não piscar. */
+function PageLoading() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setShow(true), 250);
+    return () => window.clearTimeout(t);
+  }, []);
+  return (
+    <div className="grid place-items-center py-24" aria-busy="true" aria-label="Carregando">
+      {show && <LogoMark size={44} className="animate-pulso opacity-70" />}
+    </div>
+  );
+}
+
 export function AppShell() {
+  const { pathname } = useLocation();
   return (
     <div className="min-h-dvh lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col gap-6 border-r border-linha bg-[color-mix(in_srgb,var(--color-pedra)_70%,var(--color-noite))] px-4 py-6 lg:flex">
@@ -170,7 +186,11 @@ export function AppShell() {
       </aside>
 
       <main className="pt-[env(safe-area-inset-top)] pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-12">
-        <Outlet />
+        <ErrorBoundary resetKey={pathname}>
+          <Suspense fallback={<PageLoading />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       <nav

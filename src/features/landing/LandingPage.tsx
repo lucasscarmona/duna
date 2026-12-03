@@ -40,6 +40,7 @@ import { useData } from '../../store/store';
 import { LandingDemo } from './LandingDemo';
 
 const PRIVACY_URL = `${import.meta.env.BASE_URL}privacidade/`;
+const TERMS_URL = `${import.meta.env.BASE_URL}termos/`;
 const CONTACT = 'contato.meuduna@proton.me';
 
 /* ------------------------------------------------------------------ */
@@ -345,7 +346,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
   },
   {
     q: 'Funciona no iPhone?',
-    a: 'Sim. Abra meuduna.com no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". As notificações funcionam com o Duna na tela de início, no iOS 16.4 ou mais novo.',
+    a: 'Sim. Abra meuduna.com no Safari, toque em Compartilhar e depois em "Adicionar à Tela de Início". Já usa o Duna no Safari? Crie uma conta antes: o Duna da tela de início começa vazio e, ao entrar na conta, tudo aparece lá. As notificações funcionam com o Duna na tela de início, no iOS 16.4 ou mais novo.',
   },
   { q: 'E no Android e no computador?', a: 'Também. No Chrome ou no Edge, use a opção "Instalar app" (ou "Adicionar à tela inicial") e ele abre como um app.' },
   { q: 'Funciona sem internet?', a: 'Funciona. Você marca as tarefas normalmente e, com conta, tudo sincroniza quando a conexão volta.' },
@@ -711,6 +712,9 @@ export function LandingPage() {
           <nav className="flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-texto-2" aria-label="Rodapé">
             <a href={PRIVACY_URL} className="hover:text-texto">
               Política de privacidade
+            </a>
+            <a href={TERMS_URL} className="hover:text-texto">
+              Termos de uso
             </a>
             <a href={`mailto:${CONTACT}`} className="hover:text-texto">
               Contato

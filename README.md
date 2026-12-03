@@ -28,16 +28,19 @@
   - **Conquistas**: 28 medalhas de bronze, prata e ouro, como 7 dias seguidos, 100 tarefas, a primeira prova vencida, 30 hábitos e 10 horas de foco. Cada uma rende Âmbar.
   - **Estatísticas**: semana ou mês com XP por dia, quanto da rotina foi feito em cada dia, horas por categoria, evolução do XP e os totais de foco, hábitos e missões.
 - **Amigos** (opcional, com conta): ative na tela Amigos e mande o seu link ou o seu código de 8 letras.
-  - **Ranking da semana** por constância: a porcentagem da rotina cumprida de segunda a domingo (parcial vale meio, pulada com motivo não conta, hoje só entra o que já começou), com desempate por dias de 70% e pela sequência. Quem tem 3 tarefas e faz as 3 fica na frente de quem tem 10 e faz 5.
+  - **Ranking da semana** por constância: a porcentagem da rotina cumprida de segunda a domingo (parcial e pulada com motivo valem meio, hoje só entra o que já começou), com desempate por dias de 70% e pela sequência. Quem tem 3 tarefas e faz as 3 fica na frente de quem tem 10 e faz 5.
   - **Desafios em grupo**: até 10 pessoas somam dias de 70%, tarefas feitas, horas de foco ou hábitos cumpridos para chegar numa meta em 1 semana, 2 semanas ou 30 dias. Cumprindo, cada participante ganha 60 Âmbar e 20 XP.
   - **Privacidade por padrão**: amigos veem só o nome, o personagem, o nível, a sequência e números da semana. Nunca os nomes das tarefas, a agenda ou as notas. Sair do social apaga tudo dele no servidor.
+  - **Bloquear**: na pessoa ou no pedido de amizade. Desfaz a amizade, tira os convites de desafio entre os dois, esconde a pessoa nos desafios em comum e impede que ela ache o seu código ou mande pedidos. A lista de bloqueados fica em "Chamar amigos".
 - **Lembretes**: notificação antes de cada tarefa (e dos compromissos da agenda com horário), resumo do dia de manhã e aviso à noite quando a sequência está em risco. Cada aparelho liga os seus em Configurações, e os horários valem para a conta toda. Funciona no Android e no computador; no iPhone, com o Duna na tela de início (iOS 16.4 ou mais novo).
-- **Configurações**: hora em que o dia vira, início da semana, grade da rotina, menos animações e backup (baixar e restaurar).
-- **Conta na nuvem**: criar conta com e-mail e senha ou com o Google, entrar, recuperar a senha e sair. Os e-mails de confirmação e de nova senha saem em português por `nao-responda@meuduna.com`. Dá para confirmar pelo celular: a tela onde a conta foi criada entra sozinha. A própria pessoa pode excluir a conta e todos os dados. Os dados sincronizam entre aparelhos e funcionam offline: as mudanças são enviadas quando a internet volta.
-- **Privacidade**: política em [meuduna.com/privacidade](https://meuduna.com/privacidade/), seguindo a LGPD.
-- **PWA**: instala no celular e no computador e funciona offline.
+- **Configurações**: hora em que o dia vira, início da semana, grade da rotina, menos animações, backup (baixar e restaurar) e apagar todos os dados. Com conta, restaurar um backup e apagar tudo valem também na nuvem e nos outros aparelhos. Em "Sobre" aparece a versão (data do build e commit).
+- **Conta na nuvem**: criar conta com e-mail e senha ou com o Google, entrar, recuperar a senha, trocar a senha (pedindo a atual) e o e-mail (com confirmação nos dois endereços) e sair. Os e-mails de confirmação, de nova senha e de troca de e-mail saem em português por `nao-responda@meuduna.com`. Dá para confirmar pelo celular: a tela onde a conta foi criada entra sozinha. A própria pessoa pode excluir a conta e todos os dados. Os dados sincronizam entre aparelhos e funcionam offline: as mudanças são enviadas quando a internet volta. Cada conta tem até 30 MB na nuvem.
+- **Sem conta no iPhone**: o aviso da conta explica que o Safari apaga os dados de sites que ficam 7 dias sem ser abertos (e que o Duna da tela de início começa vazio). Depois de "Agora não", ele volta em 7 dias no Safari do iPhone e em 30 nos outros.
+- **Privacidade e termos**: [política de privacidade](https://meuduna.com/privacidade/), seguindo a LGPD, e [termos de uso](https://meuduna.com/termos/), em linguagem simples.
+- **PWA**: instala no celular e no computador e funciona offline. Versão nova não recarrega no meio do uso: aparece o aviso "Nova versão do Duna pronta" com o botão Atualizar, e a troca acontece sozinha quando o app sai da tela.
+- **Se algo quebrar**: a tela mostra um aviso com Recarregar, Baixar backup e Ir para Hoje, em vez de ficar preta. O erro chega ao banco num registro curto (mensagem, tela, versão e navegador), sem dados da pessoa.
 
-Os dados ficam no aparelho (IndexedDB) e, com conta, também no Supabase. A sincronização usa "última alteração vence" por item.
+Os dados ficam no aparelho (IndexedDB, um registro por item, gravando só o que mudou; se o IndexedDB não abrir, o localStorage) e, com conta, também no Supabase. Abas abertas ao mesmo tempo ficam em dia entre si. A sincronização usa "última alteração vence" por item.
 
 ## Regras do jogo
 
@@ -80,8 +83,9 @@ npm run build      # versão de produção em dist/
 src/
   domain/      regras puras e testadas: XP, níveis, rotina versionada, sequência e escudos, urgência, notas, loja, conquistas,
                estatísticas, missões, hábitos, modo foco, mascote, jornada, calendário, .ics e social (ranking e desafios)
-  store/       estado (Zustand + Immer), persistência no IndexedDB, ações
+  store/       estado (Zustand + Immer), salvamento no IndexedDB por item, sincronização entre abas, ações
   sync/        login (Supabase Auth), sincronização com a nuvem, lembretes (push) e social (amigos e desafios)
+  lib/         datas, download do backup, relatório de erros, recarregar para a versão nova, detecção do aparelho
   features/    telas: today, routine, habits, focus, agenda, notes, character (com jornada, loja e conquistas), stats, social (amigos), settings, onboarding, landing (página inicial)
   components/  layout, ícones, logo e componentes de interface
   game/        personagem, itens, cenários, mascote e marcos do mapa em pixel art
@@ -90,12 +94,25 @@ supabase/functions/   função que envia os lembretes (Edge Function, sem depend
 supabase/templates/   modelos dos e-mails de conta (colados no painel do Supabase)
 public/push-sw.js     parte do service worker que mostra as notificações
 privacidade/   página estática da política de privacidade
+termos/        página estática dos termos de uso
 docs/PLANO.md  visão geral, decisões e fases
+.github/       CI, publicação e Dependabot
 ```
 
 ## Publicação
 
 Um push no `main` publica o site no GitHub Pages pelo workflow `deploy.yml`, no endereço [meuduna.com](https://meuduna.com). A página tem título, descrição e imagem de prévia (`public/og.jpg`) para buscadores e para links no WhatsApp e nas redes, além de `robots.txt` e `sitemap.xml`. O workflow descobre sozinho se o site está no domínio próprio ou em `lucasscarmona.github.io/duna` e ajusta os caminhos. O CI roda tipos, lint, testes e build em todo push.
+
+Cada tela do app é um arquivo à parte, baixado quando a pessoa abre a tela (o "Hoje" vai no arquivo principal). O service worker guarda todos depois da primeira visita. Uma vez por mês, o Dependabot abre pedidos de atualização das dependências (as pequenas juntas num só), e o CI roda em cada um.
+
+## Operação
+
+O banco se cuida sozinho: uma faxina diária (job `duna-faxina`, 04:17 de Brasília) apaga o histórico do agendador com mais de 7 dias, os resumos do social com mais de 70 dias, os desafios terminados há mais de 30 dias e os relatórios de erro com mais de 30 dias. Cada conta tem até 30 MB na nuvem, e o banco para de aceitar dados novos perto de 450 MB (o plano grátis do Supabase vai até 500 MB), para nunca travar. Para acompanhar, rode no SQL Editor do Supabase:
+
+```sql
+select * from privado.painel();                                    -- tamanho do banco, contas, maior conta, lembretes, erros
+select * from privado.erros order by ultimo_em desc limit 20;      -- erros do app nos últimos 30 dias
+```
 
 ## Tecnologias
 

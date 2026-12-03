@@ -1,7 +1,7 @@
-import { addDays } from '../lib/dates';
+import { addDays, isoWeekday } from '../lib/dates';
 import { STREAK_THRESHOLD } from './game';
-import { blocksOn } from './routine';
-import type { ID, ISODate, RoutineBlock, TaskLog } from './types';
+import { scheduledOn } from './routine';
+import type { ID, ISODate, RoutineBlock, TaskLog, Weekday } from './types';
 
 /** Um registro por tarefa por dia: a chave é determinística (evita XP duplicado). */
 export const logId = (seriesId: ID, date: ISODate) => `log:${seriesId}:${date}`;
@@ -44,7 +44,10 @@ export interface DayStats {
 }
 
 export function dayStats(blocks: RoutineBlock[], lookup: LogLookup, date: ISODate): DayStats {
-  const scheduled = blocksOn(blocks, date);
+  return statsOf(scheduledOn(blocks, date), lookup, date);
+}
+
+function statsOf(scheduled: RoutineBlock[], lookup: LogLookup, date: ISODate): DayStats {
   let done = 0;
   let partial = 0;
   let skipped = 0;
@@ -114,8 +117,19 @@ export function streakSummary(
 
   const start = first > addDays(today, -MAX_LOOKBACK) ? first : addDays(today, -MAX_LOOKBACK);
   const days: { date: ISODate; kind: DayKind }[] = [];
-  for (let date = start; date <= today; date = addDays(date, 1)) {
-    const { ratio } = dayStats(blocks, lookup, date);
+  // Percorre os dias em ordem com só as versões que valem naquele trecho (em vez de todas a cada dia).
+  const versions = blocks.filter((b) => !b.deletedAt).sort((a, b) => (a.validFrom < b.validFrom ? -1 : a.validFrom > b.validFrom ? 1 : 0));
+  let upcoming = 0;
+  let active: RoutineBlock[] = [];
+  let wd = isoWeekday(start);
+  for (let date = start; date <= today; date = addDays(date, 1), wd = wd === 7 ? 1 : ((wd + 1) as Weekday)) {
+    while (upcoming < versions.length && versions[upcoming].validFrom <= date) active.push(versions[upcoming++]);
+    if (active.some((b) => b.validTo !== null && b.validTo < date)) active = active.filter((b) => b.validTo === null || b.validTo >= date);
+    const { ratio } = statsOf(
+      active.filter((b) => b.days.includes(wd)),
+      lookup,
+      date,
+    );
     const ok = ratio !== null && ratio >= STREAK_THRESHOLD;
     const kind: DayKind = ok ? 'ok' : ratio === null || date === today ? 'neutral' : 'fail';
     days.push({ date, kind });

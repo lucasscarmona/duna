@@ -7,7 +7,7 @@ import type { CharacterLook, DunaData, ISODate } from './types';
  * Duna social: amigos, ranking semanal por constância e desafios em grupo.
  *
  * O ranking compara constância, não volume: a porcentagem da rotina cumprida na
- * semana (parcial vale meio, pulada com motivo não conta). Assim, quem tem 3
+ * semana (parcial e pulada com motivo valem meio). Assim, quem tem 3
  * tarefas por dia e faz todas fica à frente de quem tem 10 e faz metade.
  */
 
@@ -109,12 +109,13 @@ export function socialDays(
     for (const b of blocksOn(blocks, date)) {
       const log = lookup(b.seriesId, date);
       if (date === today && !log && b.startMin > nowMinute) continue;
-      if (log?.status === 'skipped') continue;
       previstas++;
       if (log?.status === 'done') {
         feitas += 1;
         tarefas++;
-      } else if (log?.status === 'partial') {
+      } else if (log?.status === 'partial' || log?.status === 'skipped') {
+        // Pulada com motivo vale meio no ranking: não derruba a pessoa, mas também
+        // não dá para pular as difíceis e ficar com 100%. (Na sequência pessoal, não conta.)
         feitas += 0.5;
       }
     }
@@ -179,6 +180,14 @@ export interface Challenge {
   membros: ChallengeMember[];
 }
 
+/** Pessoa que eu bloqueei (nome e visual somem se ela saiu do social). */
+export interface BlockedPerson {
+  id: number;
+  nome: string | null;
+  visual: Partial<CharacterLook> | null;
+  em: string;
+}
+
 export interface SocialState {
   perfil: SocialCard | null;
   semana?: ISODate;
@@ -186,6 +195,7 @@ export interface SocialState {
   recebidos?: FriendRequest[];
   enviados?: FriendRequest[];
   desafios?: Challenge[];
+  bloqueados?: BlockedPerson[];
 }
 
 /* ------------------------------------------------------------------ */

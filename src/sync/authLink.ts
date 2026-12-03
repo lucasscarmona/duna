@@ -1,15 +1,17 @@
 /*
- * Links que chegam por e-mail (confirmar cadastro e criar nova senha).
+ * Links que chegam por e-mail (confirmar cadastro, criar nova senha e trocar
+ * o e-mail da conta).
  *
  * Os modelos de e-mail (supabase/templates) apontam direto para o app:
- *   https://meuduna.com/?token_hash=...&type=email     (confirmar cadastro)
- *   https://meuduna.com/?token_hash=...&type=recovery  (nova senha)
+ *   https://meuduna.com/?token_hash=...&type=email         (confirmar cadastro)
+ *   https://meuduna.com/?token_hash=...&type=recovery      (nova senha)
+ *   https://meuduna.com/?token_hash=...&type=email_change  (trocar e-mail)
  * O app troca o token por uma sessão (verifyOtp). Assim o link funciona em
  * qualquer aparelho, não só no navegador onde a conta foi criada, e robôs que
  * "pré-abrem" links de e-mail não gastam o token, porque não rodam o app.
  */
 
-export type AuthLinkType = 'email' | 'recovery';
+export type AuthLinkType = 'email' | 'recovery' | 'email_change';
 
 export type AuthLink =
   | { kind: 'token'; tokenHash: string; type: AuthLinkType }
@@ -23,7 +25,7 @@ export const ACCOUNT_HASH = '#/conta';
 
 function linkType(type: string | null): AuthLinkType | null {
   if (type === 'email' || type === 'signup') return 'email';
-  if (type === 'recovery') return 'recovery';
+  if (type === 'recovery' || type === 'email_change') return type;
   return null;
 }
 

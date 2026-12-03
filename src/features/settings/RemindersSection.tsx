@@ -145,7 +145,8 @@ export function RemindersSection() {
           <p className="font-medium text-texto">No iPhone, os lembretes só funcionam com o Duna na tela de início.</p>
           <p>
             No Safari, toque em <Share size={14} className="inline align-[-2px]" aria-label="Compartilhar" /> Compartilhar e depois em
-            &ldquo;Adicionar à Tela de Início&rdquo;. Abra o Duna pelo ícone novo e volte aqui. Precisa do iOS 16.4 ou mais novo.
+            &ldquo;Adicionar à Tela de Início&rdquo;. Abra o Duna pelo ícone novo, entre na sua conta e volte aqui. Precisa do iOS 16.4 ou mais
+            novo.
           </p>
         </Notice>
       )}

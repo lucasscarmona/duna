@@ -19,14 +19,17 @@ export function byStart(a: RoutineBlock, b: RoutineBlock): number {
   return a.startMin - b.startMin || a.title.localeCompare(b.title, 'pt-BR');
 }
 
-/** A versão vale nesta data e cai neste dia da semana? */
-export function occursOn(b: RoutineBlock, date: ISODate): boolean {
-  return (
-    !b.deletedAt &&
-    b.validFrom <= date &&
-    (b.validTo === null || date <= b.validTo) &&
-    b.days.includes(isoWeekday(date))
-  );
+/** A versão vale nesta data e cai neste dia da semana? (`wd`: o dia da semana da data, se já calculado) */
+export function occursOn(b: RoutineBlock, date: ISODate, wd: Weekday = isoWeekday(date)): boolean {
+  return !b.deletedAt && b.validFrom <= date && (b.validTo === null || date <= b.validTo) && b.days.includes(wd);
+}
+
+/** As versões que valem na data, sem ordenar (para contas; a tela usa `blocksOn`). */
+export function scheduledOn(blocks: Iterable<RoutineBlock>, date: ISODate): RoutineBlock[] {
+  const wd = isoWeekday(date);
+  const out: RoutineBlock[] = [];
+  for (const b of blocks) if (occursOn(b, date, wd)) out.push(b);
+  return out;
 }
 
 /** Versão atual (a que aparece no editor da rotina). */
@@ -35,9 +38,7 @@ export function isCurrent(b: RoutineBlock): boolean {
 }
 
 export function blocksOn(blocks: Iterable<RoutineBlock>, date: ISODate): RoutineBlock[] {
-  const out: RoutineBlock[] = [];
-  for (const b of blocks) if (occursOn(b, date)) out.push(b);
-  return out.sort(byStart);
+  return scheduledOn(blocks, date).sort(byStart);
 }
 
 export function prevWeekday(wd: Weekday): Weekday {

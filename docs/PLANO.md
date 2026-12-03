@@ -24,6 +24,8 @@ Um app de organização pessoal (rotina por horário, agenda e notas) com um sis
 | 12 | Endereço | `meuduna.com` (domínio próprio, registrado na Hostinger), servido pelo GitHub Pages |
 | 13 | Nomes do jogo | Moeda Âmbar; títulos Viajante → Nômade → Guia das Areias → Sentinela do Oásis → Estrela-Guia → Lenda das Dunas; mascote feneco |
 | 14 | Social | Entra numa fase própria: só amigos, ranking por constância (% da rotina e sequência, não XP bruto), privacidade por padrão |
+| 15 | Termos de uso | Página própria (`/termos/`), em linguagem simples, com o limite de 30 MB por conta e as regras do social |
+| 16 | Espaço na nuvem | 30 MB por conta, conferido no servidor; o banco recusa dados novos perto de 450 MB para não travar no plano grátis |
 
 ## Plataforma e arquitetura
 
@@ -70,6 +72,7 @@ Editar uma tarefa que já tem histórico encerra a versão antiga ontem (`validT
 | 3. Jornada | Mascote, mapa da jornada, missões diárias, modo foco, hábitos sem horário, calendário do mês, exportar .ics | ✅ |
 | Página inicial | Apresentação com demonstração interativa para quem chega pela primeira vez, prévia de links e arquivos para buscadores | ✅ |
 | 4. Social | Amigos por código ou link, ranking semanal por constância (% da rotina, desempate por dias de 70% e sequência), desafios em grupo com recompensa, tudo opcional e só entre amigos aceitos | ✅ |
+| Revisão geral | Salvamento por item e abas em dia entre si, restaurar e apagar com vários aparelhos, tela de erro e relatório de erros, aviso de versão nova, faxina do banco, cota por conta, função de lembretes com tempo limite, bloquear no social, pulada vale meio no ranking, trocar senha e e-mail, termos de uso, telas carregadas sob demanda e Dependabot | ✅ |
 | Futuro | Google Agenda, assistente de IA para montar a rotina, lojas de app | |
 
 ## Riscos acompanhados
@@ -83,4 +86,9 @@ Editar uma tarefa que já tem histórico encerra a versão antiga ontem (`validT
 - **Arrastar no celular**: toque longo para arrastar e formulário como alternativa.
 - **LGPD**: política de privacidade em `/privacidade/`, backup para exportar e "Excluir minha conta" no app.
 - **Privacidade no social**: só existe para quem ativa. As tabelas não têm acesso direto pela API; tudo passa por funções que devolvem só o que é da pessoa, dos amigos aceitos e dos desafios em que ela está. Os amigos veem números do dia (nunca nomes de tarefas). Sair do social, apagar os dados da nuvem ou excluir a conta apaga tudo do social.
-- **Ranking justo**: compara a porcentagem da rotina, não o volume, então rotina grande não vence sozinha. Hoje só conta o que já começou, para ninguém cair no ranking de manhã.
+- **Ranking justo**: compara a porcentagem da rotina, não o volume, então rotina grande não vence sozinha. Hoje só conta o que já começou, para ninguém cair no ranking de manhã. Pulada com motivo vale meio, como a parcial: pular tudo não deixa ninguém no topo.
+- **Abuso no social**: dá para bloquear. A pessoa bloqueada não acha mais o seu código, não manda pedidos e some dos desafios em comum.
+- **Várias abas e vários aparelhos**: cada item é salvo separado e as abas avisam umas às outras; restaurar um backup ou apagar tudo com a conta conectada vale nos outros aparelhos (a nuvem guarda a hora do apagão, e cada aparelho esquece o que é de antes).
+- **Banco cheio ou lento**: faxina diária, cota de 30 MB por conta e trava do banco em 450 MB. O painel (`privado.painel()`) mostra o tamanho e as contas maiores.
+- **Erros no aparelho de alguém**: tela de erro com backup e relatório curto no banco (sem dados da pessoa), guardado por 30 dias.
+- **Dados sem conta no iPhone**: o Safari apaga sites parados por 7 dias; o aviso da conta explica e volta a cada 7 dias.

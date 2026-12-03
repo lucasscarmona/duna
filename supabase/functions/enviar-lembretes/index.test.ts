@@ -127,7 +127,7 @@ describe('handle', () => {
     init?: RequestInit;
   }
 
-  async function setup(options: { vapid: boolean; statuses: Record<string, number> }) {
+  async function setup(options: { vapid: boolean; statuses: Record<string, number>; hang?: string[] }) {
     const ua = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
     const p256dh = b64urlEncode(new Uint8Array(await crypto.subtle.exportKey('raw', ua.publicKey)));
     const auth = b64urlEncode(crypto.getRandomValues(new Uint8Array(16)));
@@ -165,6 +165,10 @@ describe('handle', () => {
           }
           if (fn === 'lembretes_remover_inscricoes') return Response.json(args.p_endpoints.length);
         }
+        if (options.hang?.includes(url)) {
+          // Serviço travado: só responde quando o tempo acaba (como o fetch de verdade com signal).
+          return new Promise<Response>((_, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('tempo esgotado'))));
+        }
         return new Response('', { status: options.statuses[url] ?? 500 });
       },
     };
@@ -194,7 +198,7 @@ describe('handle', () => {
   it('na primeira vez cria as chaves VAPID e já envia', async () => {
     const { deps, calls, stored } = await setup({ vapid: false, statuses: { 'https://fcm.googleapis.com/fcm/send/a': 201 } });
     const res = await handle(post('senha'), deps);
-    expect(await res.json()).toEqual({ lembretes: 1, enviados: 1, falhas: 0, removidas: 0 });
+    expect(await res.json()).toEqual({ lembretes: 1, enviados: 1, falhas: 0, removidas: 0, ignoradas: 0 });
     expect(stored()).not.toBeNull();
     expect(calls.map((c) => c.url.split('/').pop())).toEqual(['lembretes_para_enviar', 'lembretes_salvar_vapid', 'lembretes_para_enviar', 'a']);
   });
@@ -209,7 +213,7 @@ describe('handle', () => {
       },
     });
     const res = await handle(post('senha'), deps);
-    expect(await res.json()).toEqual({ lembretes: 1, enviados: 1, falhas: 1, removidas: 1 });
+    expect(await res.json()).toEqual({ lembretes: 1, enviados: 1, falhas: 1, removidas: 1, ignoradas: 0 });
 
     const push = calls.find((c) => c.url === 'https://fcm.googleapis.com/fcm/send/ok')!;
     const headers = push.init!.headers as Record<string, string>;
@@ -221,5 +225,31 @@ describe('handle', () => {
 
     const removal = calls.find((c) => c.url.endsWith('lembretes_remover_inscricoes'))!;
     expect(JSON.parse(String(removal.init!.body)).p_endpoints).toEqual(['https://updates.push.services.mozilla.com/velha']);
+  });
+  it('não fala com endereços fora dos serviços de notificação conhecidos', async () => {
+    const { deps, calls } = await setup({
+      vapid: true,
+      statuses: {
+        'https://fcm.googleapis.com/fcm/send/ok': 201,
+        'https://169.254.169.254/latest/meta-data': 201,
+        'https://fcm.googleapis.com.evil.com/x': 201,
+        'https://fcm.googleapis.com:8443/x': 201,
+        'http://fcm.googleapis.com/x': 201,
+      },
+    });
+    const res = await handle(post('senha'), deps);
+    expect(await res.json()).toEqual({ lembretes: 1, enviados: 1, falhas: 0, removidas: 0, ignoradas: 4 });
+    expect(calls.filter((c) => !c.url.includes('/rest/v1/rpc/')).map((c) => c.url)).toEqual(['https://fcm.googleapis.com/fcm/send/ok']);
+  });
+
+  it('um serviço travado não segura os outros', async () => {
+    const { deps } = await setup({
+      vapid: true,
+      statuses: { 'https://fcm.googleapis.com/fcm/send/ok': 201, 'https://web.push.apple.com/travado': 201 },
+      hang: ['https://web.push.apple.com/travado'],
+    });
+    deps.sendTimeoutMs = 50;
+    const res = await handle(post('senha'), deps);
+    expect(await res.json()).toEqual({ lembretes: 1, enviados: 1, falhas: 1, removidas: 0, ignoradas: 0 });
   });
 });

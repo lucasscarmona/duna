@@ -20,6 +20,7 @@ monta os próximos 7 dias ─agendar_lembretes─► lembretes
 - **O app monta os textos.** Ele já tem a rotina, a agenda e os registros, então calcula os avisos dos próximos 7 dias (`src/domain/reminders.ts`) e manda a lista (`src/sync/push.ts`). Cada envio troca os avisos pendentes; os que já saíram nunca são reenviados.
 - **O banco guarda e agenda.** A migração `20261203100000_lembretes.sql` cria as tabelas (sem acesso direto pela API), as funções do app e um job do pg_cron que roda a cada minuto. O job só chama a função quando há aviso na hora, e apaga avisos com mais de 2 dias.
 - **A função envia.** `enviar-lembretes/index.ts` pega os avisos da vez, criptografa cada um para cada aparelho (RFC 8291) e assina o pedido com VAPID (RFC 8292). Aparelhos que saíram (resposta 404 ou 410) são apagados.
+- **Só serviços de push conhecidos.** A função só envia para os serviços do Google (FCM), da Mozilla, da Apple e da Microsoft, por HTTPS, sem seguir redirecionamentos. Endereços de outros lugares são ignorados (e o banco nem aceita registrar). Cada envio espera no máximo 10 s, e a rodada inteira para em 100 s; o que sobrar sai no minuto seguinte.
 - **Senhas.** A função e o banco conversam por um token aleatório criado pela migração, guardado no esquema `privado` (que a API não expõe). As chaves VAPID são criadas pela própria função na primeira execução e ficam no mesmo lugar. Nenhuma chave secreta precisa ser copiada ou colada.
 
 ## Instalação (uma vez, pelo painel do Supabase)
@@ -45,6 +46,7 @@ select chave, atualizado_em from privado.config;
 - `status_code` 401: a verificação de JWT ainda está ligada (ou o token mudou: rode a migração de novo e publique a função).
 - Nenhuma linha: o job não rodou. Confira em **Integrations → Cron** (ou `select * from cron.job;`) se `duna-lembretes` existe.
 - Tudo 200 e nada chega: confira se as notificações do Duna estão liberadas no aparelho (e no modo "não perturbe").
+- `content` com `"ignoradas"` maior que zero: há inscrições de um serviço de push que a função não conhece. Se for um navegador novo e legítimo, o endereço dele precisa entrar na lista (`PUSH_HOST` na função e `privado.push_servico_conhecido` na migração `20261205100000_manutencao.sql`).
 
 ## Testes
 
