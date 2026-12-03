@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import { execSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -24,6 +24,52 @@ function commit(): string {
 const sha = commit();
 const version = new Date().toISOString().slice(0, 10).replaceAll('-', '.') + (sha ? `-${sha}` : '');
 
+/** Endereço do Supabase (o mesmo de src/sync/client.ts). */
+const SUPABASE_URL_PADRAO = 'https://hccbndvaesmoygqzzqfc.supabase.co';
+
+/**
+ * Regras de segurança do navegador (Content-Security-Policy) em cada página do
+ * site publicado. Elas dizem de onde o Duna pode carregar código e com quem
+ * pode conversar: só do próprio site e do Supabase. Se um dia alguém conseguir
+ * injetar um script na página, o navegador não roda e não deixa mandar dados
+ * para outro lugar. Só no build: o modo de desenvolvimento precisa de scripts
+ * que estas regras bloqueiam.
+ */
+function seguranca(): Plugin {
+  let supabase = SUPABASE_URL_PADRAO;
+  return {
+    name: 'duna-seguranca',
+    apply: 'build',
+    configResolved(config) {
+      supabase = new URL(config.env.VITE_SUPABASE_URL || SUPABASE_URL_PADRAO).origin;
+    },
+    transformIndexHtml(html) {
+      const regras = [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob:",
+        "font-src 'self' data:",
+        `connect-src 'self' ${supabase} ${supabase.replace(/^https:/, 'wss:')}`,
+        "worker-src 'self'",
+        "manifest-src 'self'",
+        "media-src 'self'",
+        "frame-src 'none'",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        'upgrade-insecure-requests',
+      ].join('; ');
+      const metas =
+        `\n    <meta http-equiv="Content-Security-Policy" content="${regras}" />` +
+        '\n    <meta name="referrer" content="strict-origin-when-cross-origin" />';
+      // Logo depois do charset (que precisa ser a primeira coisa) e antes de qualquer script.
+      if (!/<meta charset="UTF-8" \/>/.test(html)) throw new Error('duna-seguranca: página sem <meta charset="UTF-8" />');
+      return html.replace(/<meta charset="UTF-8" \/>/, (m) => m + metas);
+    },
+  };
+}
+
 export default defineConfig({
   base,
   define: {
@@ -42,6 +88,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    seguranca(),
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
@@ -66,7 +113,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        // As fontes do alfabeto latino vão junto: sem elas, a primeira vez sem internet abre com a fonte do sistema.
+        globPatterns: ['**/*.{js,css,html,svg,png}', 'assets/{inter,sora}-latin-wght-*.woff2', 'assets/pixelify-sans-latin-*.woff2'],
         // Imagem de prévia de links: só quem compartilha precisa dela.
         globIgnores: ['og.jpg'],
         navigateFallback: 'index.html',
