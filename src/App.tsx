@@ -4,8 +4,10 @@ import { AppShell } from './components/layout/AppShell';
 import { LogoMark } from './components/Logo';
 import { AccountPage } from './features/account/AccountPage';
 import { AgendaPage } from './features/agenda/AgendaPage';
+import { FocusPage } from './features/focus/FocusPage';
 import { AchievementsPage } from './features/character/AchievementsPage';
 import { CharacterPage } from './features/character/CharacterPage';
+import { JourneyPage } from './features/character/JourneyPage';
 import { ShopPage } from './features/character/ShopPage';
 import { NotesPage } from './features/notes/NotesPage';
 import { TrashPage } from './features/notes/TrashPage';
@@ -78,6 +80,14 @@ export default function App() {
         <Route path="/boas-vindas" element={<Onboarding />} />
         <Route path="/conta" element={<AccountPage />} />
         <Route
+          path="/foco"
+          element={
+            <RequireOnboarded>
+              <FocusPage />
+            </RequireOnboarded>
+          }
+        />
+        <Route
           element={
             <RequireOnboarded>
               <AppShell />
@@ -98,6 +108,7 @@ export default function App() {
             }
           />
           <Route path="personagem" element={<CharacterPage />} />
+          <Route path="personagem/jornada" element={<JourneyPage />} />
           <Route path="personagem/loja" element={<ShopPage />} />
           <Route path="personagem/conquistas" element={<AchievementsPage />} />
           <Route path="personagem/estatisticas" element={<StatsPage />} />

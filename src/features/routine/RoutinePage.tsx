@@ -13,12 +13,13 @@ import { moveOccurrence, updateBlock } from '../../store/actions';
 import { useCurrentBlocks, useNow, useToday } from '../../store/hooks';
 import { useData } from '../../store/store';
 import { toast } from '../../store/toasts';
+import { HabitsPanel } from '../habits/HabitsPanel';
 import { BlockEditor, type EditorState } from './BlockEditor';
 import { CopyDaySheet, TemplatesSheet } from './RoutineTools';
 import { WeekGrid } from './WeekGrid';
 import { WeekTable } from './WeekTable';
 
-type Tab = 'semana' | 'montar';
+type Tab = 'semana' | 'montar' | 'habitos';
 
 export function RoutinePage() {
   const [params, setParams] = useSearchParams();
@@ -26,7 +27,7 @@ export function RoutinePage() {
   const raw = params.get('aba');
   // A aba padrão é decidida ao abrir a tela e não muda sozinha (ex.: ao criar a primeira tarefa).
   const [fallback] = useState<Tab>(() => (current.length ? 'semana' : 'montar'));
-  const tab: Tab = raw === 'montar' || raw === 'semana' ? raw : fallback;
+  const tab: Tab = raw === 'montar' || raw === 'semana' || raw === 'habitos' ? raw : fallback;
   const setTab = (t: Tab) =>
     setParams(
       (p) => {
@@ -49,12 +50,13 @@ export function RoutinePage() {
           options={[
             { value: 'semana', label: 'Semana' },
             { value: 'montar', label: 'Montar' },
+            { value: 'habitos', label: 'Hábitos' },
           ]}
-          className="min-w-[220px]"
+          className="min-w-[300px]"
         />
       }
     >
-      {tab === 'montar' ? <RoutineBuilder /> : <WeekTable onEmpty={() => setTab('montar')} />}
+      {tab === 'montar' ? <RoutineBuilder /> : tab === 'habitos' ? <HabitsPanel /> : <WeekTable onEmpty={() => setTab('montar')} />}
     </Page>
   );
 }

@@ -30,6 +30,7 @@
   --animate-sobe: sobe 0.95s ease-out forwards;
   --animate-entra: entra 0.22s ease-out;
   --animate-pulso: pulso 1.6s ease-in-out infinite;
+  --animate-flutua: flutua 3.2s ease-in-out infinite;
 
   @keyframes sobe {
     from {
@@ -49,6 +50,15 @@
     to {
       transform: none;
       opacity: 1;
+    }
+  }
+  @keyframes flutua {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-4%);
     }
   }
   @keyframes pulso {

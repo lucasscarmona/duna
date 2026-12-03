@@ -1,4 +1,7 @@
+import { MapPin } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { landmarksBetween } from '../domain/journey';
 import { PixelAvatar } from '../game/PixelAvatar';
 import { dismissCelebration } from '../store/actions';
 import { useCharacterLook } from '../store/hooks';
@@ -10,6 +13,8 @@ export function Celebration() {
   const celebration = useDuna((s) => s.celebration);
   const look = useCharacterLook();
   const ref = useRef<HTMLDialogElement>(null);
+  const navigate = useNavigate();
+  const landmark = celebration ? landmarksBetween(celebration.from, celebration.level).at(-1) : undefined;
 
   useEffect(() => {
     const dlg = ref.current;
@@ -47,6 +52,22 @@ export function Celebration() {
               <p className="text-[15px] text-texto-2">{celebration.rank}</p>
             )}
           </div>
+          {landmark && (
+            <button
+              type="button"
+              onClick={() => {
+                dismissCelebration();
+                navigate('/personagem/jornada');
+              }}
+              className="flex items-center gap-3 rounded-xl border border-ouro/40 bg-pedra-2 p-3 text-left hover:border-ouro"
+            >
+              <MapPin size={20} className="shrink-0 text-ouro" aria-hidden="true" />
+              <span className="grid gap-0.5">
+                <span className="text-[14px] font-semibold">Novo marco: {landmark.name}</span>
+                <span className="text-[12.5px] text-texto-2">Ver no mapa da jornada</span>
+              </span>
+            </button>
+          )}
           <p className="text-[14px] text-texto-2">
             Recompensa: <span className="font-semibold text-ouro">+{celebration.amber} Âmbar</span>
           </p>

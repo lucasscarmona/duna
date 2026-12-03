@@ -4,7 +4,7 @@ import { computeTotals, levelProgress, rankFor } from '../domain/game';
 import { byStart, isCurrent } from '../domain/routine';
 import { equippedLook, ownedItems, shieldPurchaseDates } from '../domain/shop';
 import { makeLookup, streakSummary, type LogLookup, type StreakSummary } from '../domain/tracking';
-import type { AgendaItem, CharacterLook, ISODate, Note, Reward, RoutineBlock } from '../domain/types';
+import type { AgendaItem, CharacterLook, Habit, ISODate, Note, Reward, RoutineBlock } from '../domain/types';
 import { addDays, logicalDate } from '../lib/dates';
 import { useData } from './store';
 
@@ -131,11 +131,24 @@ export function useAchievements(): AchievementState[] {
   const ledger = useData((d) => d.ledger);
   const agenda = useData((d) => d.agenda);
   const notes = useData((d) => d.notes);
+  const focus = useData((d) => d.focus);
   const streak = useStreak();
   const today = useToday();
   return useMemo(() => {
     const saves = streak.protectedDays.filter((day) => day <= addDays(today, -2)).length;
-    const stats = achievementStats({ logs, ledger, agenda, notes }, { best: streak.best, protectedDays: saves });
+    const stats = achievementStats({ logs, ledger, agenda, notes, focus }, { best: streak.best, protectedDays: saves });
     return achievementStates(stats, ledger);
-  }, [logs, ledger, agenda, notes, streak, today]);
+  }, [logs, ledger, agenda, notes, focus, streak, today]);
+}
+
+/** Hábitos ativos, na ordem em que foram criados. */
+export function useHabits(): Habit[] {
+  const rec = useData((d) => d.habits);
+  return useMemo(
+    () =>
+      Object.values(rec)
+        .filter((h) => !h.deletedAt)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)),
+    [rec],
+  );
 }

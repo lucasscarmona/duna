@@ -7,6 +7,8 @@ import { createInitialData, migrateData } from './initial';
 import { dunaStorage } from './storage';
 
 export interface Celebration {
+  /** Nível antes da subida. */
+  from: number;
   level: number;
   rank: string;
   newRank: boolean;

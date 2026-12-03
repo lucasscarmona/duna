@@ -11,6 +11,7 @@ import {
   periodDates,
   shiftPeriod,
   summarize,
+  extrasIn,
   xpByWeek,
   type DayPoint,
   type PeriodSummary,
@@ -228,6 +229,9 @@ export function StatsPage() {
   const weekStartsOn = useData((d) => d.settings.weekStartsOn);
   const logs = useData((d) => d.logs);
   const ledger = useData((d) => d.ledger);
+  const focus = useData((d) => d.focus);
+  const habits = useData((d) => d.habits);
+  const habitLogs = useData((d) => d.habitLogs);
   const blocks = useBlocks();
   const lookup = useLookup();
   const today = useToday();
@@ -246,6 +250,11 @@ export function StatsPage() {
   );
   const sum = useMemo(() => summarize(points), [points]);
   const categories = useMemo(() => minutesByCategory(logs, from, to), [logs, from, to]);
+  const extras = useMemo(() => extrasIn({ focus, habits, habitLogs, ledger }, from, to), [focus, habits, habitLogs, ledger, from, to]);
+  const prevExtras = useMemo(
+    () => extrasIn({ focus, habits, habitLogs, ledger }, prevDates[0], prevDates[prevDates.length - 1]),
+    [focus, habits, habitLogs, ledger, prevDates],
+  );
   const weeks = useMemo(() => xpByWeek(ledger, to < today ? to : today, weekStartsOn, 12), [ledger, to, today, weekStartsOn]);
   const protectedDays = useMemo(() => new Set(streak.protectedDays), [streak.protectedDays]);
 
@@ -352,6 +361,11 @@ export function StatsPage() {
               previous={prevText((s) => (s.avgRatio === null ? '—' : pct(s.avgRatio)))}
             />
             <StatTile label="Tempo dedicado" value={hours(sum.minutes)} previous={prevText((s) => hours(s.minutes))} />
+          </section>
+          <section className="grid grid-cols-3 gap-3" aria-label="Foco, hábitos e missões">
+            <StatTile label="Modo foco" value={hours(extras.focusMinutes)} previous={`${prevName}: ${hours(prevExtras.focusMinutes)}`} />
+            <StatTile label="Hábitos cumpridos" value={nf.format(extras.habitsDone)} previous={`${prevName}: ${nf.format(prevExtras.habitsDone)}`} />
+            <StatTile label="Missões cumpridas" value={nf.format(extras.missionsDone)} previous={`${prevName}: ${nf.format(prevExtras.missionsDone)}`} />
           </section>
 
           <div className="grid gap-4 lg:grid-cols-2 lg:items-start">

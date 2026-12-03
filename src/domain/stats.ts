@@ -2,7 +2,7 @@ import { addDays, diffDays, startOfWeek, weekDates } from '../lib/dates';
 import { CATEGORIES } from './constants';
 import { blocksOn } from './routine';
 import { dayStats, type LogLookup } from './tracking';
-import type { CategoryId, ISODate, LedgerEntry, RoutineBlock, TaskLog } from './types';
+import type { CategoryId, DunaData, ISODate, LedgerEntry, RoutineBlock, TaskLog } from './types';
 
 export type StatsPeriod = 'semana' | 'mes';
 
@@ -166,4 +166,25 @@ export function xpByWeek(ledger: Record<string, LedgerEntry>, today: ISODate, we
 /** Tarefas agendadas no período até hoje (para saber se há o que mostrar). */
 export function hasRoutineIn(blocks: RoutineBlock[], dates: ISODate[], today: ISODate): boolean {
   return dates.some((d) => d <= today && blocksOn(blocks, d).length > 0);
+}
+
+export interface ExtraSummary {
+  focusMinutes: number;
+  habitsDone: number;
+  missionsDone: number;
+}
+
+/** Modo foco, hábitos e missões no período. */
+export function extrasIn(d: Pick<DunaData, 'focus' | 'habits' | 'habitLogs' | 'ledger'>, from: ISODate, to: ISODate): ExtraSummary {
+  const inRange = (date: ISODate) => date >= from && date <= to;
+  let focusMinutes = 0;
+  for (const f of Object.values(d.focus)) if (!f.deletedAt && inRange(f.date)) focusMinutes += f.minutes;
+  let habitsDone = 0;
+  for (const l of Object.values(d.habitLogs)) {
+    const h = d.habits[l.habitId];
+    if (!l.deletedAt && h && inRange(l.date) && l.count >= h.target) habitsDone++;
+  }
+  let missionsDone = 0;
+  for (const e of Object.values(d.ledger)) if (!e.deletedAt && e.source === 'missao' && inRange(e.date)) missionsDone++;
+  return { focusMinutes, habitsDone, missionsDone };
 }

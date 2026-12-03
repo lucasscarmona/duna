@@ -18,7 +18,13 @@ export const MAPAS: { colecao: Colecao; key: MapKey }[] = [
  * Itens guardados na coleção `perfil`, um por linha, com prefixo no id.
  * Assim dá para criar tipos novos de dado sem mudar o banco.
  */
-export const PERFIL_MAPAS: { prefix: string; key: 'rewards' }[] = [{ prefix: 'recompensa:', key: 'rewards' }];
+export const PERFIL_MAPAS: { prefix: string; key: 'rewards' | 'habits' | 'habitLogs' | 'missions' | 'focus' }[] = [
+  { prefix: 'recompensa:', key: 'rewards' },
+  { prefix: 'habito:', key: 'habits' },
+  { prefix: 'habito-dia:', key: 'habitLogs' },
+  { prefix: 'missoes:', key: 'missions' },
+  { prefix: 'foco:', key: 'focus' },
+];
 
 /** Linha enviada ao servidor. */
 export interface Row {

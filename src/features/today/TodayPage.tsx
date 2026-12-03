@@ -11,6 +11,7 @@ import {
   PencilLine,
   Pin,
   ShieldCheck,
+  Timer,
 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -31,6 +32,9 @@ import { cssVars } from '../../lib/style';
 import { useAgendaItems, useBlocks, useCharacterLook, useLookup, useNotes, useNow, useStreak, useToday, useTotals } from '../../store/hooks';
 import { useData } from '../../store/store';
 import { useAuth } from '../../sync/auth';
+import { HabitsCard } from './HabitsCard';
+import { MascotBubble } from './MascotBubble';
+import { MissionsCard } from './MissionsCard';
 import { RemindersBanner } from './RemindersBanner';
 import { applyStatus, StatusSheet, type StatusTarget } from '../routine/StatusSheet';
 
@@ -212,6 +216,11 @@ export function TodayPage() {
   );
 
   const currentLog = current ? lookup(current.block.seriesId, current.date) : undefined;
+  const mascotCurrent = useMemo(
+    () => (current && currentLog?.status !== 'done' ? { title: current.block.title, startMin: current.start } : null),
+    [current, currentLog],
+  );
+  const mascotNext = useMemo(() => (next ? { title: next.title, startMin: next.startMin } : null), [next]);
   const editExtra = menu && (
     <button
       type="button"
@@ -254,6 +263,7 @@ export function TodayPage() {
 
           {/* Nível e XP */}
           <section className="card grid gap-3 p-4" aria-label="Seu progresso">
+            <MascotBubble minute={minute} stats={stats} current={mascotCurrent} next={mascotNext} hasRoutine={blocks.length > 0} />
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <span className="font-game text-[20px] leading-none text-crepusculo">NÍVEL {totals.level}</span>
               <span className="text-[14px] text-texto-2">{totals.rank.name}</span>
@@ -308,6 +318,16 @@ export function TodayPage() {
                     {formatDuration(Math.max(1, current.start + current.block.durationMin - minute))}
                   </p>
                 </div>
+                {currentLog?.status !== 'done' && (
+                  <Link
+                    to={`/foco?tarefa=${encodeURIComponent(current.block.seriesId)}&data=${current.date}`}
+                    aria-label={`Modo foco em ${current.block.title}`}
+                    title="Modo foco"
+                    className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-linha bg-pedra-2 text-texto-2 transition-colors hover:border-linha-forte hover:text-texto"
+                  >
+                    <Timer size={18} aria-hidden="true" />
+                  </Link>
+                )}
                 {currentLog?.status === 'done' ? (
                   <span className="flex items-center gap-1 text-[14px] font-semibold text-oasis">
                     <Check size={16} /> Feita
@@ -332,17 +352,25 @@ export function TodayPage() {
               >
                 <TaskIcon id={next.icon} size={22} />
               </span>
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="eyebrow">Próxima</p>
                 <p className="truncate text-[16px] font-semibold">
                   {next.title} às {formatMinutes(next.startMin)}
                 </p>
                 <p className="text-[13px] text-texto-2">em {formatDuration(next.startMin - minute)}</p>
               </div>
+              <Link
+                to="/foco?livre"
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[10px] border border-linha bg-pedra-2 px-3 text-[13px] font-medium text-texto-2 transition-colors hover:border-linha-forte hover:text-texto"
+              >
+                <Timer size={16} aria-hidden="true" /> Focar
+              </Link>
             </section>
           ) : todayBlocks.length ? (
             <section className="card p-4 text-texto-2">Nada mais na rotina hoje. Bom descanso!</section>
           ) : null}
+
+          <MissionsCard className="lg:hidden" />
 
           {/* Lista do dia */}
           <section aria-labelledby="hoje-titulo" className="grid gap-2">
@@ -375,6 +403,8 @@ export function TodayPage() {
             )}
           </section>
 
+          <HabitsCard />
+
           {yesterdayPending.length > 0 && (
             <section className="grid gap-2" aria-labelledby="ontem-titulo">
               <button
@@ -401,6 +431,8 @@ export function TodayPage() {
         </div>
 
         <div className="grid min-w-0 grid-cols-1 gap-4">
+          <MissionsCard className="max-lg:hidden" />
+
           {/* Agenda */}
           <section className="card grid gap-3 p-4" aria-labelledby="agenda-titulo">
             <div className="flex items-center justify-between gap-3">

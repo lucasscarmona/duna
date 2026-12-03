@@ -29,6 +29,10 @@ export interface AchievementStats {
   purchases: number;
   rewardsRedeemed: number;
   shieldSaves: number;
+  missionsDone: number;
+  habitsDone: number;
+  /** Horas no modo foco. */
+  focusHours: number;
 }
 
 export type AchievementIcon =
@@ -45,7 +49,10 @@ export type AchievementIcon =
   | 'notebook'
   | 'bag'
   | 'gift'
-  | 'shield';
+  | 'shield'
+  | 'target'
+  | 'repeat'
+  | 'timer';
 
 export interface Achievement {
   id: string;
@@ -75,6 +82,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'perfeito-10', group: 'constancia', tier: 'prata', icon: 'sun', name: 'Dez dias perfeitos', description: '10 dias perfeitos', target: 10, amber: 80, value: (s) => s.perfectDays },
   { id: 'perfeito-50', group: 'constancia', tier: 'ouro', icon: 'sun', name: 'Cinquenta dias perfeitos', description: '50 dias perfeitos', target: 50, amber: 250, value: (s) => s.perfectDays },
   { id: 'escudo-1', group: 'constancia', tier: 'bronze', icon: 'shield', name: 'Salvo pelo escudo', description: 'Um escudo segurou sua sequência', target: 1, amber: 20, value: (s) => s.shieldSaves },
+  { id: 'habitos-30', group: 'constancia', tier: 'bronze', icon: 'repeat', name: 'Bons hábitos', description: '30 hábitos cumpridos', target: 30, amber: 30, value: (s) => s.habitsDone },
+  { id: 'habitos-300', group: 'constancia', tier: 'prata', icon: 'repeat', name: 'Hábito de ferro', description: '300 hábitos cumpridos', target: 300, amber: 120, value: (s) => s.habitsDone },
 
   // Tarefas
   { id: 'tarefas-1', group: 'tarefas', tier: 'bronze', icon: 'check', name: 'Primeiro passo', description: 'Conclua sua primeira tarefa', target: 1, amber: 10, value: (s) => s.tasksDone },
@@ -93,11 +102,14 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'estudo-50', group: 'horas', tier: 'prata', icon: 'book', name: 'Estudioso', description: '50 horas de estudo', target: 50, amber: 120, unit: 'h', value: (s) => s.hoursByCategory.estudo },
   { id: 'trabalho-100', group: 'horas', tier: 'prata', icon: 'briefcase', name: 'Mãos à obra', description: '100 horas de trabalho', target: 100, amber: 150, unit: 'h', value: (s) => s.hoursByCategory.trabalho },
   { id: 'saude-30', group: 'horas', tier: 'prata', icon: 'heart', name: 'Corpo em movimento', description: '30 horas de saúde', target: 30, amber: 100, unit: 'h', value: (s) => s.hoursByCategory.saude },
+  { id: 'foco-10', group: 'horas', tier: 'prata', icon: 'timer', name: 'Mente afiada', description: '10 horas no modo foco', target: 10, amber: 100, unit: 'h', value: (s) => s.focusHours },
 
   // Jornada
   { id: 'notas-10', group: 'jornada', tier: 'bronze', icon: 'notebook', name: 'Caderno cheio', description: '10 notas guardadas', target: 10, amber: 30, value: (s) => s.notes },
   { id: 'loja-1', group: 'jornada', tier: 'bronze', icon: 'bag', name: 'Estilo próprio', description: 'Compre seu primeiro item na loja', target: 1, amber: 15, value: (s) => s.purchases },
   { id: 'recompensa-1', group: 'jornada', tier: 'bronze', icon: 'gift', name: 'Recompensa merecida', description: 'Resgate uma recompensa pessoal', target: 1, amber: 15, value: (s) => s.rewardsRedeemed },
+  { id: 'missoes-10', group: 'jornada', tier: 'bronze', icon: 'target', name: 'Em missão', description: '10 missões do dia cumpridas', target: 10, amber: 30, value: (s) => s.missionsDone },
+  { id: 'missoes-100', group: 'jornada', tier: 'ouro', icon: 'target', name: 'Mestre das missões', description: '100 missões do dia cumpridas', target: 100, amber: 200, value: (s) => s.missionsDone },
 ];
 
 export function achievementLedgerId(id: string): string {
@@ -108,7 +120,10 @@ export function emptyHours(): Record<CategoryId, number> {
   return Object.fromEntries(CATEGORIES.map((c) => [c.id, 0])) as Record<CategoryId, number>;
 }
 
-export function achievementStats(data: Pick<DunaData, 'logs' | 'ledger' | 'agenda' | 'notes'>, streak: { best: number; protectedDays: number }): AchievementStats {
+export function achievementStats(
+  data: Pick<DunaData, 'logs' | 'ledger' | 'agenda' | 'notes'> & Partial<Pick<DunaData, 'focus'>>,
+  streak: { best: number; protectedDays: number },
+): AchievementStats {
   const minutes = emptyHours();
   let tasksDone = 0;
   for (const log of Object.values(data.logs)) {
@@ -150,6 +165,9 @@ export function achievementStats(data: Pick<DunaData, 'logs' | 'ledger' | 'agend
     purchases: count.loja ?? 0,
     rewardsRedeemed: count.recompensa ?? 0,
     shieldSaves: streak.protectedDays,
+    missionsDone: count.missao ?? 0,
+    habitsDone: count.habito ?? 0,
+    focusHours: Math.floor(Object.values(data.focus ?? {}).reduce((sum, f) => (f.deletedAt ? sum : sum + f.minutes), 0) / 60),
   };
 }
 
