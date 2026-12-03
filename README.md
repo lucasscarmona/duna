@@ -107,12 +107,19 @@ Cada tela do app é um arquivo à parte, baixado quando a pessoa abre a tela (o 
 
 ## Operação
 
-O banco se cuida sozinho: uma faxina diária (job `duna-faxina`, 04:17 de Brasília) apaga o histórico do agendador com mais de 7 dias, os resumos do social com mais de 70 dias, os desafios terminados há mais de 30 dias e os relatórios de erro com mais de 30 dias. Cada conta tem até 30 MB na nuvem, e o banco para de aceitar dados novos perto de 450 MB (o plano grátis do Supabase vai até 500 MB), para nunca travar. Para acompanhar, rode no SQL Editor do Supabase:
+O banco se cuida sozinho: uma faxina diária (job `duna-faxina`, 04:17 de Brasília) apaga o histórico do agendador com mais de 7 dias, os resumos do social com mais de 70 dias, os desafios terminados há mais de 30 dias e os relatórios de erro com mais de 30 dias. Cada conta tem até 30 MB na nuvem, as contas criadas nos últimos 7 dias dividem 100 MB entre si (quem cria contas em massa não enche o banco de quem já usa), e o banco para de aceitar dados novos perto de 450 MB (o plano grátis do Supabase vai até 500 MB), para nunca travar. Para acompanhar, rode no SQL Editor do Supabase:
 
 ```sql
 select * from privado.painel();                                    -- tamanho do banco, contas, maior conta, lembretes, erros
 select * from privado.erros order by ultimo_em desc limit 20;      -- erros do app nos últimos 30 dias
 ```
+
+## Segurança
+
+- **Banco:** todas as tabelas têm RLS e nenhuma é lida direto pela API, a não ser `registros` (cada pessoa só vê os próprios). O resto passa por funções que conferem quem está logado e usam sempre o `auth.uid()` do servidor, nunca um id enviado pelo app. O schema `privado` (chaves VAPID, senha do agendador, uso, erros) não é exposto pela API.
+- **Chaves:** no código só ficam o endereço e a chave **pública** do Supabase e o ID público do Google. Nenhuma chave secreta vai para o GitHub; o repositório tem a verificação de segredos do GitHub ligada.
+- **Navegador:** o site publicado tem Content-Security-Policy (só roda código do próprio site e só conversa com o Supabase) e não abre dentro de quadros de outros sites (`src/lib/frame.ts`). Nomes do social e de desafios são limpos de caracteres invisíveis no banco.
+- **Abuso:** limites de amigos, pedidos (enviados e recebidos), convites de desafio, bloqueios, lembretes, aparelhos, relatórios de erro e espaço por conta e para contas novas.
 
 ## Tecnologias
 

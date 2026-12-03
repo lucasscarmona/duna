@@ -12,6 +12,11 @@ updates:
         update-types: [minor, patch]
     commit-message:
       prefix: deps
+    # TypeScript 7 ainda não funciona com o typescript-eslint (o CI quebra).
+    # Tirar esta regra quando o typescript-eslint suportar a versão nova.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /

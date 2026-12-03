@@ -73,6 +73,7 @@ Editar uma tarefa que já tem histórico encerra a versão antiga ontem (`validT
 | Página inicial | Apresentação com demonstração interativa para quem chega pela primeira vez, prévia de links e arquivos para buscadores | ✅ |
 | 4. Social | Amigos por código ou link, ranking semanal por constância (% da rotina, desempate por dias de 70% e sequência), desafios em grupo com recompensa, tudo opcional e só entre amigos aceitos | ✅ |
 | Revisão geral | Salvamento por item e abas em dia entre si, restaurar e apagar com vários aparelhos, tela de erro e relatório de erros, aviso de versão nova, faxina do banco, cota por conta, função de lembretes com tempo limite, bloquear no social, pulada vale meio no ranking, trocar senha e e-mail, termos de uso, telas carregadas sob demanda e Dependabot | ✅ |
+| Revisão de segurança | Varredura de segredos no histórico, alerta do minimatch resolvido, CSP no site, proteção contra quadros, notificação só abre telas do Duna, nomes sem caracteres invisíveis, limites de pedidos e convites recebidos, espaço próprio para contas novas e fontes guardadas para o modo offline | ✅ |
 | Futuro | Google Agenda, assistente de IA para montar a rotina, lojas de app | |
 
 ## Riscos acompanhados

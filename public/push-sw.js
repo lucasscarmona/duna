@@ -29,7 +29,9 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const scope = self.registration.scope;
-  const target = new URL((event.notification.data && event.notification.data.url) || '', scope).href;
+  // Só abre telas do próprio Duna: um endereço de fora vira a tela inicial.
+  let target = new URL((event.notification.data && event.notification.data.url) || '', scope).href;
+  if (!target.startsWith(scope)) target = scope;
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
