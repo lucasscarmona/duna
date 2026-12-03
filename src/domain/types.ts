@@ -44,6 +44,12 @@ export interface ReminderPrefs {
   streak: string | null;
 }
 
+/** Modo foco: duração de cada ciclo e da pausa, em minutos. */
+export interface FocusPrefs {
+  focusMin: number;
+  breakMin: number;
+}
+
 export interface Settings {
   displayName: string;
   /** Hora (0–6) em que o dia "vira". Antes dela, ainda vale o dia anterior. */
@@ -56,6 +62,7 @@ export interface Settings {
   reduceMotion: boolean;
   onboarded: boolean;
   reminders: ReminderPrefs;
+  focus: FocusPrefs;
   updatedAt: ISODateTime;
 }
 
@@ -145,7 +152,15 @@ export type LedgerSource =
   /** Recompensa pessoal resgatada (sourceId aleatório). */
   | 'recompensa'
   /** Conquista desbloqueada (sourceId = id da conquista). */
-  | 'conquista';
+  | 'conquista'
+  /** Hábito cumprido num dia (sourceId = `{habitId}:{data}`). */
+  | 'habito'
+  /** Missão do dia cumprida (sourceId = `{data}:{chave}`). */
+  | 'missao'
+  /** As missões do dia todas cumpridas (sourceId = data). */
+  | 'missoes'
+  /** Sessão do modo foco completa (sourceId = id da sessão). */
+  | 'foco';
 
 /**
  * Linha do extrato de XP e Âmbar. id = `xp:{source}:{sourceId}`.
@@ -214,6 +229,70 @@ export interface Reward extends Syncable {
   price: number;
 }
 
+/** Hábito sem horário (ex.: beber água 8 vezes, ler, alongar). */
+export interface Habit extends Syncable {
+  title: string;
+  icon: string;
+  color: TaskColorId;
+  category: CategoryId;
+  /** Quantas vezes por dia (1 = só marcar). */
+  target: number;
+  days: Weekday[];
+  /** Primeiro dia (lógico) em que o hábito vale. */
+  since: ISODate;
+}
+
+/** Quanto de um hábito foi feito num dia. id = `{habitId}:{data}`. */
+export interface HabitLog extends Syncable {
+  habitId: ID;
+  date: ISODate;
+  count: number;
+}
+
+export type MissionKind =
+  | 'rotina'
+  | 'setenta'
+  | 'perfeito'
+  | 'dificil'
+  | 'categoria'
+  | 'habitos'
+  | 'habito'
+  | 'agenda'
+  | 'etapas'
+  | 'foco';
+
+export interface Mission {
+  /** Única no dia (ex.: "categoria:estudo"). */
+  key: string;
+  kind: MissionKind;
+  title: string;
+  target: number;
+  /** Como mostrar o progresso: contagem, porcentagem ou minutos. */
+  unit: 'vezes' | '%' | 'min';
+  amber: number;
+  /** Categoria (missão de categoria) ou id do hábito (missão de um hábito). */
+  param: string | null;
+}
+
+/** As missões sorteadas para um dia. id = data. */
+export interface DayMissions extends Syncable {
+  date: ISODate;
+  missions: Mission[];
+}
+
+/** Uma sessão do modo foco. */
+export interface FocusSession extends Syncable {
+  /** Dia (lógico) da sessão. */
+  date: ISODate;
+  startedAt: ISODateTime;
+  minutes: number;
+  /** Tarefa da rotina (seriesId) ou null no foco livre. */
+  seriesId: ID | null;
+  title: string;
+  /** Chegou ao fim do tempo combinado. */
+  completed: boolean;
+}
+
 export interface DunaData {
   version: number;
   settings: Settings;
@@ -225,4 +304,9 @@ export interface DunaData {
   agenda: Record<ID, AgendaItem>;
   notes: Record<ID, Note>;
   rewards: Record<ID, Reward>;
+  habits: Record<ID, Habit>;
+  habitLogs: Record<ID, HabitLog>;
+  /** Missões por dia (chave = data). */
+  missions: Record<ISODate, DayMissions>;
+  focus: Record<ID, FocusSession>;
 }

@@ -15,6 +15,9 @@ import {
   SUBTASK_XP,
   taskXp,
 } from '../domain/game';
+import { FOCUS_REWARD, focusRewardsOn } from '../domain/focus';
+import { clampHabitTarget, HABIT_DAILY_XP_CAP, HABIT_TITLE_MAX, HABIT_XP, habitCount, habitLogId, habitOn, habitXpOn } from '../domain/habits';
+import { MISSION_BONUS, missionContext, missionSourceId, missionStates, pickMissions } from '../domain/missions';
 import { isEmptyNote, TRASH_DAYS } from '../domain/notes';
 import { streakOf } from '../domain/progress';
 import {
@@ -41,12 +44,14 @@ import type {
   CategoryId,
   CharacterLook,
   Difficulty,
+  DayMissions,
   DunaData,
   ID,
   ISODate,
   LedgerEntry,
   LedgerSource,
   LogStatus,
+  Mission,
   Note,
   Priority,
   RoutineBlock,
@@ -108,6 +113,7 @@ function withCelebration<T>(fn: () => T): T {
     const rank = rankFor(after).name;
     useDuna.setState((s) => {
       s.celebration = {
+        from: before,
         level: after,
         rank,
         newRank: rank !== rankFor(before).name,
@@ -554,6 +560,243 @@ export function unlockAchievements(): Achievement[] {
     }
   });
   return pending;
+}
+
+/* ------------------------------------------------------------------ */
+/* Hábitos                                                             */
+/* ------------------------------------------------------------------ */
+
+export interface HabitInput {
+  title: string;
+  icon: string;
+  color: TaskColorId;
+  category: CategoryId;
+  target: number;
+  days: Weekday[];
+}
+
+export function saveHabit(id: ID | null, input: HabitInput): ID {
+  const habitId = id ?? uid();
+  const now = nowISO();
+  const today = currentToday();
+  mutate((d) => {
+    const prev = d.habits[habitId];
+    d.habits[habitId] = {
+      id: habitId,
+      title: input.title.trim().slice(0, HABIT_TITLE_MAX) || 'Hábito',
+      icon: input.icon,
+      color: input.color,
+      category: input.category,
+      target: clampHabitTarget(input.target),
+      days: normalizeDays(input.days.length ? input.days : [1, 2, 3, 4, 5, 6, 7]),
+      since: prev?.since ?? today,
+      createdAt: prev?.createdAt ?? now,
+      updatedAt: now,
+      deletedAt: null,
+    };
+  });
+  return habitId;
+}
+
+export function deleteHabit(id: ID): void {
+  mutate((d) => {
+    const h = d.habits[id];
+    if (!h || h.deletedAt) return;
+    h.deletedAt = nowISO();
+    h.updatedAt = h.deletedAt;
+  });
+}
+
+export function restoreHabit(id: ID): void {
+  mutate((d) => {
+    const h = d.habits[id];
+    if (!h) return;
+    h.deletedAt = null;
+    h.updatedAt = nowISO();
+  });
+}
+
+export interface HabitResult {
+  ok: boolean;
+  /** Variação de XP. */
+  xp: number;
+  count: number;
+  done: boolean;
+  message?: string;
+}
+
+/** Quanto de um hábito foi feito no dia (de 0 até a meta). Dá ou tira o XP. */
+export function setHabitCount(habitId: ID, date: ISODate, count: number): HabitResult {
+  const today = currentToday();
+  const d0 = data();
+  const habit = d0.habits[habitId];
+  const current = habit ? habitCount(d0.habitLogs, habitId, date) : 0;
+  if (!canCheck(date, today)) {
+    return { ok: false, xp: 0, count: current, done: false, message: date > today ? 'Esse dia ainda não chegou.' : 'Esse dia já fechou.' };
+  }
+  if (!habit || !habitOn(habit, date)) return { ok: false, xp: 0, count: current, done: false, message: 'Hábito não encontrado.' };
+  const next = Math.max(0, Math.min(habit.target, Math.round(count)));
+  const id = habitLogId(habitId, date);
+  const sourceId = id;
+  let gained = 0;
+  withCelebration(() =>
+    mutate((d) => {
+      const now = nowISO();
+      const prev = d.habitLogs[id];
+      d.habitLogs[id] = {
+        id,
+        habitId,
+        date,
+        count: next,
+        createdAt: prev?.createdAt ?? now,
+        updatedAt: now,
+        deletedAt: next === 0 ? now : null,
+      };
+      const had = d.ledger[ledgerId('habito', sourceId)];
+      const prevXp = had && !had.deletedAt ? had.xp : 0;
+      if (next >= habit.target) {
+        if (!prevXp) {
+          const xp = Math.max(0, Math.min(HABIT_XP, HABIT_DAILY_XP_CAP - habitXpOn(d.ledger, date, sourceId)));
+          if (xp > 0) {
+            putLedger(d, { source: 'habito', sourceId, date, xp, amber: amberForXp(xp), label: habit.title, category: habit.category }, now);
+            gained = xp;
+          }
+        }
+      } else if (prevXp) {
+        dropLedger(d, 'habito', sourceId, now);
+        gained = -prevXp;
+      }
+    }),
+  );
+  return { ok: true, xp: gained, count: next, done: next >= habit.target };
+}
+
+/** Um toque no hábito: soma 1 (ou tira 1). Com meta 1, o toque marca e desmarca. */
+export function bumpHabit(habitId: ID, date: ISODate, delta: 1 | -1 = 1): HabitResult {
+  const d0 = data();
+  const habit = d0.habits[habitId];
+  const current = habitCount(d0.habitLogs, habitId, date);
+  if (habit && habit.target === 1 && delta === 1 && current >= 1) return setHabitCount(habitId, date, 0);
+  return setHabitCount(habitId, date, current + delta);
+}
+
+/* ------------------------------------------------------------------ */
+/* Modo foco                                                           */
+/* ------------------------------------------------------------------ */
+
+export interface FocusInput {
+  date: ISODate;
+  startedAt: number;
+  minutes: number;
+  seriesId: ID | null;
+  title: string;
+  completed: boolean;
+}
+
+/**
+ * Guarda uma sessão de foco. Um ciclo completo de pelo menos 15 min rende
+ * Âmbar (no máximo 4 por dia). Devolve o Âmbar ganho.
+ */
+export function recordFocusSession(input: FocusInput): number {
+  const minutes = Math.max(0, Math.round(input.minutes));
+  if (minutes < 1) return 0;
+  const id = uid();
+  let amber = 0;
+  mutate((d) => {
+    const now = nowISO();
+    d.focus[id] = {
+      id,
+      date: input.date,
+      startedAt: new Date(input.startedAt).toISOString(),
+      minutes,
+      seriesId: input.seriesId,
+      title: input.title,
+      completed: input.completed,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    };
+    if (input.completed && minutes >= FOCUS_REWARD.minMinutes && focusRewardsOn(d.ledger, input.date) < FOCUS_REWARD.perDay) {
+      amber = FOCUS_REWARD.amber;
+      putLedger(d, { source: 'foco', sourceId: id, date: input.date, xp: 0, amber, label: `Foco: ${input.title}`, category: null }, now);
+    }
+  });
+  return amber;
+}
+
+/* ------------------------------------------------------------------ */
+/* Missões do dia                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Sorteia as missões de hoje (uma vez por dia; o sorteio é sincronizado). */
+export function ensureMissions(): DayMissions | null {
+  const today = currentToday();
+  const existing = data().missions[today];
+  if (existing && !existing.deletedAt) return existing;
+  const missions = pickMissions(missionContext(data(), today));
+  if (!missions.length) return null;
+  const now = nowISO();
+  const day: DayMissions = { id: today, date: today, missions, createdAt: now, updatedAt: now, deletedAt: null };
+  mutate((d) => {
+    d.missions[today] = day;
+  });
+  return day;
+}
+
+export interface MissionUpdate {
+  /** Missões que acabaram de ser cumpridas. */
+  completed: Mission[];
+  /** Todas as missões de hoje cumpridas agora. */
+  bonus: boolean;
+}
+
+/**
+ * Dá (ou tira) o Âmbar das missões de hoje e de ontem conforme o progresso.
+ * Ontem ainda dá para marcar tarefas, então as missões de ontem também valem.
+ */
+export function reconcileMissions(): MissionUpdate {
+  const today = currentToday();
+  const result: MissionUpdate = { completed: [], bonus: false };
+  const plan: { date: ISODate; put: { m: Mission }[]; drop: string[]; bonus: 'put' | 'drop' | null }[] = [];
+  const d0 = data();
+  for (const date of [addDays(today, -1), today]) {
+    const states = missionStates(d0.missions[date], missionContext(d0, date));
+    if (!states.length) continue;
+    const entry = { date, put: [] as { m: Mission }[], drop: [] as string[], bonus: null as 'put' | 'drop' | null };
+    for (const st of states) {
+      const sourceId = missionSourceId(date, st.mission.key);
+      const has = hasLedger(d0, 'missao', sourceId);
+      if (st.done && !has) entry.put.push({ m: st.mission });
+      else if (!st.done && has) entry.drop.push(sourceId);
+    }
+    const all = states.every((st) => st.done);
+    const hasBonus = hasLedger(d0, 'missoes', date);
+    if (all && !hasBonus) entry.bonus = 'put';
+    else if (!all && hasBonus) entry.bonus = 'drop';
+    if (entry.put.length || entry.drop.length || entry.bonus) plan.push(entry);
+  }
+  if (!plan.length) return result;
+  withCelebration(() =>
+    mutate((d) => {
+      const now = nowISO();
+      for (const p of plan) {
+        for (const { m } of p.put) {
+          putLedger(d, { source: 'missao', sourceId: missionSourceId(p.date, m.key), date: p.date, xp: 0, amber: m.amber, label: `Missão: ${m.title}`, category: null }, now);
+          if (p.date === today) result.completed.push(m);
+        }
+        for (const sourceId of p.drop) dropLedger(d, 'missao', sourceId, now);
+        if (p.bonus === 'put') {
+          putLedger(
+            d,
+            { source: 'missoes', sourceId: p.date, date: p.date, xp: MISSION_BONUS.xp, amber: MISSION_BONUS.amber, label: 'Missões do dia completas', category: null },
+            now,
+          );
+          if (p.date === today) result.bonus = true;
+        } else if (p.bonus === 'drop') dropLedger(d, 'missoes', p.date, now);
+      }
+    }),
+  );
+  return result;
 }
 
 /* ------------------------------------------------------------------ */

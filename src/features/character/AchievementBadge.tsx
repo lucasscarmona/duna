@@ -14,6 +14,9 @@ import {
   ShoppingBag,
   Sun,
   Swords,
+  Repeat,
+  Target,
+  Timer,
   type LucideIcon,
 } from 'lucide-react';
 import type { AchievementIcon, AchievementTier } from '../../domain/achievements';
@@ -33,6 +36,9 @@ const ICONS: Record<AchievementIcon, LucideIcon> = {
   bag: ShoppingBag,
   gift: Gift,
   shield: ShieldCheck,
+  target: Target,
+  repeat: Repeat,
+  timer: Timer,
 };
 
 export const TIER_COLORS: Record<AchievementTier, string> = {

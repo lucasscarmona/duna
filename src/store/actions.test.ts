@@ -3,8 +3,12 @@ import { computeTotals } from '../domain/game';
 import { mkBlock, mkLog } from '../domain/test-helpers';
 import type { LedgerEntry } from '../domain/types';
 import {
+  bumpHabit,
   buyItem,
   buyShield,
+  ensureMissions,
+  reconcileMissions,
+  saveHabit,
   deleteReward,
   equipItem,
   redeemReward,
@@ -107,5 +111,53 @@ describe('conquistas', () => {
     expect(first).toContain('tarefas-1');
     expect(amber()).toBeGreaterThanOrEqual(10);
     expect(unlockAchievements()).toEqual([]);
+  });
+});
+
+describe('hábitos', () => {
+  it('cumprir a meta dá XP, voltar abaixo tira, e com meta 1 o toque marca e desmarca', () => {
+    const water = saveHabit(null, { title: 'Beber água', icon: 'droplets', color: 'miragem', category: 'saude', target: 3, days: [] });
+    expect(bumpHabit(water, '2026-12-02')).toMatchObject({ ok: true, xp: 0, count: 1, done: false });
+    bumpHabit(water, '2026-12-02');
+    expect(bumpHabit(water, '2026-12-02')).toMatchObject({ xp: 5, count: 3, done: true });
+    expect(bumpHabit(water, '2026-12-02')).toMatchObject({ xp: 0, count: 3 }); // não passa da meta
+    expect(bumpHabit(water, '2026-12-02', -1)).toMatchObject({ xp: -5, count: 2, done: false });
+
+    const read = saveHabit(null, { title: 'Ler', icon: 'book-marked', color: 'anil', category: 'estudo', target: 1, days: [] });
+    expect(bumpHabit(read, '2026-12-02')).toMatchObject({ xp: 5, done: true });
+    expect(bumpHabit(read, '2026-12-02')).toMatchObject({ xp: -5, count: 0 });
+    expect(computeTotals(data().ledger).xp).toBe(0);
+  });
+
+  it('teto de 25 XP por dia e só hoje ou ontem', () => {
+    const ids = Array.from({ length: 7 }, (_, i) =>
+      saveHabit(null, { title: `H${i}`, icon: 'leaf', color: 'oliva', category: 'casa', target: 1, days: [] }),
+    );
+    const xp = ids.map((id) => bumpHabit(id, '2026-12-02').xp);
+    expect(xp).toEqual([5, 5, 5, 5, 5, 0, 0]);
+    expect(bumpHabit(ids[0], '2026-11-30')).toMatchObject({ ok: false, message: 'Esse dia já fechou.' });
+  });
+
+  it('hábito criado hoje não aparece ontem', () => {
+    const id = saveHabit(null, { title: 'Novo', icon: 'leaf', color: 'oliva', category: 'casa', target: 1, days: [] });
+    expect(bumpHabit(id, '2026-12-01')).toMatchObject({ ok: false, message: 'Hábito não encontrado.' });
+  });
+});
+
+describe('missões do dia', () => {
+  it('sorteia uma vez por dia, paga ao cumprir, tira ao desfazer e dá o bônus com todas', () => {
+    const habitId = saveHabit(null, { title: 'Ler', icon: 'book-marked', color: 'anil', category: 'estudo', target: 1, days: [] });
+    const day = ensureMissions()!;
+    expect(day.missions.map((m) => m.kind)).toEqual(expect.arrayContaining(['habito']));
+    expect(ensureMissions()).toBe(day);
+
+    bumpHabit(habitId, '2026-12-02');
+    const r = reconcileMissions();
+    expect(r.completed.map((m) => m.kind)).toEqual(['habito']);
+    expect(reconcileMissions().completed).toEqual([]); // não paga duas vezes
+    const paid = amber();
+    bumpHabit(habitId, '2026-12-02'); // desmarca
+    reconcileMissions();
+    expect(amber()).toBeLessThan(paid);
   });
 });

@@ -2,10 +2,13 @@ import { CalendarClock, CalendarDays, NotebookPen, Settings, Sun, UserRound, typ
 import { useEffect, type ReactNode } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { PixelAvatar } from '../../game/PixelAvatar';
-import { unlockAchievements } from '../../store/actions';
+import { MISSION_BONUS } from '../../domain/missions';
+import { ensureMissions, reconcileMissions, unlockAchievements } from '../../store/actions';
 import { useCharacterLook, useToday, useTotals } from '../../store/hooks';
 import { useData } from '../../store/store';
 import { toast } from '../../store/toasts';
+import { FocusPill } from '../../features/focus/FocusPill';
+import { useAuth } from '../../sync/auth';
 import { useSync } from '../../sync/engine';
 import { Celebration } from '../Celebration';
 import { Lockup } from '../Logo';
@@ -21,23 +24,43 @@ const NAV: { to: string; label: string; Icon: LucideIcon; end?: boolean }[] = [
 ];
 
 /**
- * Confere as conquistas pouco depois de cada mudança (tarefa marcada, item da
- * agenda, compra, sincronização) e avisa as novas. Espera a sincronização
- * terminar para não comemorar o que já foi ganho em outro aparelho.
+ * Pouco depois de cada mudança (tarefa marcada, hábito, item da agenda, compra,
+ * sincronização): sorteia as missões do dia, paga as cumpridas e confere as
+ * conquistas. Espera a primeira sincronização da conta para não sortear outra
+ * lista nem comemorar o que já foi ganho em outro aparelho.
  */
-function AchievementWatcher() {
+function GameWatcher() {
   const logs = useData((d) => d.logs);
   const ledger = useData((d) => d.ledger);
   const agenda = useData((d) => d.agenda);
   const notes = useData((d) => d.notes);
   const blocks = useData((d) => d.blocks);
+  const habits = useData((d) => d.habits);
+  const habitLogs = useData((d) => d.habitLogs);
+  const missions = useData((d) => d.missions);
+  const focus = useData((d) => d.focus);
   const today = useToday();
-  const syncing = useSync((s) => s.status === 'syncing');
+  const authReady = useAuth((s) => s.ready);
+  const signedIn = useAuth((s) => Boolean(s.user));
+  const syncStatus = useSync((s) => s.status);
+  const synced = useSync((s) => s.lastSyncAt !== null);
   const navigate = useNavigate();
+  const waiting = !authReady || syncStatus === 'syncing' || (signedIn && !synced && syncStatus === 'idle');
 
   useEffect(() => {
-    if (syncing) return;
+    if (waiting) return;
     const timer = window.setTimeout(() => {
+      ensureMissions();
+      const m = reconcileMissions();
+      if (m.bonus) {
+        toast(`Missões do dia completas! +${MISSION_BONUS.amber} Âmbar e +${MISSION_BONUS.xp} XP`, { tone: 'xp', duration: 6000 });
+      } else if (m.completed.length) {
+        const amber = m.completed.reduce((sum, x) => sum + x.amber, 0);
+        toast(m.completed.length === 1 ? `Missão cumprida: ${m.completed[0].title} · +${amber} Âmbar` : `${m.completed.length} missões cumpridas · +${amber} Âmbar`, {
+          tone: 'xp',
+          duration: 5000,
+        });
+      }
       const unlocked = unlockAchievements();
       if (!unlocked.length) return;
       const amber = unlocked.reduce((sum, a) => sum + a.amber, 0);
@@ -48,7 +71,7 @@ function AchievementWatcher() {
       toast(text, { tone: 'xp', duration: 6000, action: { label: 'Ver', run: () => navigate('/personagem/conquistas') } });
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [logs, ledger, agenda, notes, blocks, today, syncing, navigate]);
+  }, [logs, ledger, agenda, notes, blocks, habits, habitLogs, missions, focus, today, waiting, navigate]);
 
   return null;
 }
@@ -143,7 +166,8 @@ export function AppShell() {
 
       <Toaster />
       <Celebration />
-      <AchievementWatcher />
+      <GameWatcher />
+      <FocusPill />
     </div>
   );
 }

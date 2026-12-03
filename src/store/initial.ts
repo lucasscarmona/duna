@@ -18,6 +18,7 @@ export function createInitialData(now = new Date()): DunaData {
       reduceMotion: false,
       onboarded: false,
       reminders: { taskLead: 10, morning: '07:30', streak: '21:00' },
+      focus: { focusMin: 25, breakMin: 5 },
       updatedAt: ts,
     },
     character: {
@@ -34,6 +35,10 @@ export function createInitialData(now = new Date()): DunaData {
     agenda: {},
     notes: {},
     rewards: {},
+    habits: {},
+    habitLogs: {},
+    missions: {},
+    focus: {},
   };
 }
 
@@ -44,7 +49,12 @@ export function migrateData(raw: unknown): DunaData {
   const routines = d.routines && Object.keys(d.routines).length ? d.routines : base.routines;
   return {
     version: DATA_VERSION,
-    settings: { ...base.settings, ...d.settings, reminders: { ...base.settings.reminders, ...d.settings?.reminders } },
+    settings: {
+      ...base.settings,
+      ...d.settings,
+      reminders: { ...base.settings.reminders, ...d.settings?.reminders },
+      focus: { ...base.settings.focus, ...d.settings?.focus },
+    },
     character: { ...base.character, ...d.character, look: { ...base.character.look, ...d.character?.look } },
     routines,
     blocks: d.blocks ?? {},
@@ -53,6 +63,10 @@ export function migrateData(raw: unknown): DunaData {
     agenda: d.agenda ?? {},
     notes: d.notes ?? {},
     rewards: d.rewards ?? {},
+    habits: d.habits ?? {},
+    habitLogs: d.habitLogs ?? {},
+    missions: d.missions ?? {},
+    focus: d.focus ?? {},
   };
 }
 

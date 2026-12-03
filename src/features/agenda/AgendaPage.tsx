@@ -1,86 +1,42 @@
-import { CalendarClock, Check, ListChecks, Plus, Swords } from 'lucide-react';
+import { CalendarClock, CalendarDays, List, Plus, Share } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { TaskIcon } from '../../components/icons';
+import { useSearchParams } from 'react-router-dom';
 import { Page } from '../../components/layout/AppShell';
-import { Button } from '../../components/ui/Button';
-import { PriorityBadge, ProgressBar, Toggle } from '../../components/ui/controls';
+import { Button, IconButton } from '../../components/ui/Button';
+import { Segmented, Toggle } from '../../components/ui/controls';
 import { EmptyState } from '../../components/ui/feedback';
-import { bossState, countdown, dueLabel, focusItems, groupAgenda } from '../../domain/agenda';
-import { AGENDA_TYPES, agendaTypeName } from '../../domain/constants';
-import { BOSS_BONUS } from '../../domain/game';
-import type { AgendaItem, AgendaType } from '../../domain/types';
-import { setAgendaDone } from '../../store/actions';
+import { countdown, focusItems, groupAgenda } from '../../domain/agenda';
+import { monthOf, type YearMonth } from '../../domain/calendar';
+import { AGENDA_TYPES } from '../../domain/constants';
+import type { AgendaType, ISODate } from '../../domain/types';
 import { useAgendaItems, useToday } from '../../store/hooks';
-import { toast } from '../../store/toasts';
+import { useData } from '../../store/store';
 import { AgendaEditor } from './AgendaEditor';
-
-function complete(item: AgendaItem) {
-  const r = setAgendaDone(item.id, true);
-  const undo = { label: 'Desfazer', run: () => setAgendaDone(item.id, false) };
-  if (r.boss) toast(`Chefão derrotado! "${item.title}" rendeu +${r.xp + BOSS_BONUS.xp} XP`, { tone: 'xp', action: undo });
-  else toast(r.xp ? `+${r.xp} XP · ${item.title}` : `"${item.title}" concluído (limite diário de XP da agenda atingido)`, { tone: 'xp', action: undo });
-}
-
-function AgendaRow({ item, today, onOpen }: { item: AgendaItem; today: string; onOpen: (id: string) => void }) {
-  const icon = AGENDA_TYPES.find((t) => t.id === item.type)?.icon ?? 'bell';
-  const c = countdown(item, today);
-  const boss = bossState(item);
-  const doneSubs = item.subtasks.filter((s) => s.done).length;
-  return (
-    <li className="card flex items-start gap-3 p-3">
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={item.done}
-        aria-label={item.done ? `Reabrir ${item.title}` : `Concluir ${item.title}`}
-        onClick={() => (item.done ? setAgendaDone(item.id, false) : complete(item))}
-        className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg border-2 transition-colors ${
-          item.done ? 'border-oasis bg-oasis text-tinta' : 'border-linha-forte hover:border-oasis'
-        }`}
-      >
-        {item.done && <Check size={16} strokeWidth={3} />}
-      </button>
-      <button type="button" onClick={() => onOpen(item.id)} className="grid min-w-0 flex-1 gap-1.5 text-left">
-        <span className="flex items-start justify-between gap-2">
-          <span className={`flex min-w-0 items-center gap-2 font-medium ${item.done ? 'text-texto-3 line-through' : ''}`}>
-            <TaskIcon id={icon} size={16} className="shrink-0 text-ouro" />
-            <span className="truncate">{item.title}</span>
-          </span>
-          {!item.done && <PriorityBadge priority={item.priority} />}
-        </span>
-        {boss && !item.done && (
-          <span className="grid gap-1">
-            <span className="flex items-center gap-1.5 text-[12px] text-texto-2">
-              <Swords size={13} className="text-brasa" aria-hidden="true" /> Chefão · {boss.remaining} de {boss.total} etapas restantes
-            </span>
-            <ProgressBar value={boss.hp} color="var(--color-brasa)" className="h-1.5" label="Vida do chefão" />
-          </span>
-        )}
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12.5px] text-texto-3">
-          <span>
-            {agendaTypeName(item.type)} · {dueLabel(item)}
-          </span>
-          {!boss && item.subtasks.length > 0 && (
-            <span className="inline-flex items-center gap-1">
-              <ListChecks size={13} aria-hidden="true" />
-              {doneSubs}/{item.subtasks.length}
-            </span>
-          )}
-          {!item.done && (
-            <span className={`font-medium ${c.tone === 'late' ? 'text-brasa' : c.tone === 'soon' ? 'text-poente' : 'text-texto-2'}`}>{c.text}</span>
-          )}
-        </span>
-      </button>
-    </li>
-  );
-}
+import { AgendaRow } from './AgendaRow';
+import { ExportSheet } from './ExportSheet';
+import { MonthView } from './MonthView';
 
 export function AgendaPage() {
   const today = useToday();
   const items = useAgendaItems();
   const [filter, setFilter] = useState<AgendaType | 'todos'>('todos');
   const [showDone, setShowDone] = useState(false);
-  const [editing, setEditing] = useState<{ id: string | null } | null>(null);
+  const [editing, setEditing] = useState<{ id: string | null; date?: ISODate } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const view = params.get('ver') === 'mes' ? 'mes' : 'lista';
+  const setView = (v: 'lista' | 'mes') =>
+    setParams(
+      (p) => {
+        if (v === 'mes') p.set('ver', 'mes');
+        else p.delete('ver');
+        return p;
+      },
+      { replace: true },
+    );
+  const weekStartsOn = useData((d) => d.settings.weekStartsOn);
+  const [month, setMonth] = useState<YearMonth>(() => monthOf(today));
+  const [selected, setSelected] = useState<ISODate>(today);
 
   const filtered = useMemo(() => (filter === 'todos' ? items : items.filter((i) => i.type === filter)), [items, filter]);
   const groups = useMemo(() => groupAgenda(filtered, today), [filtered, today]);
@@ -95,12 +51,27 @@ export function AgendaPage() {
     <Page
       title="Agenda"
       actions={
-        <Button variant="primary" icon={<Plus size={18} />} onClick={() => open(null)}>
-          Novo
-        </Button>
+        <>
+          <IconButton label="Exportar para o calendário" onClick={() => setExporting(true)}>
+            <Share size={18} />
+          </IconButton>
+          <Button variant="primary" icon={<Plus size={18} />} onClick={() => open(null)}>
+            Novo
+          </Button>
+        </>
       }
     >
       <div className="grid grid-cols-1 gap-5">
+        <Segmented
+          label="Ver a agenda como"
+          value={view}
+          onChange={setView}
+          className="w-full sm:w-max"
+          options={[
+            { value: 'lista', label: <><List size={16} aria-hidden="true" /> Lista</> },
+            { value: 'mes', label: <><CalendarDays size={16} aria-hidden="true" /> Mês</> },
+          ]}
+        />
         <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" role="radiogroup" aria-label="Filtrar por tipo">
           {[{ id: 'todos' as const, name: 'Todos' }, ...AGENDA_TYPES].map((t) => (
             <button
@@ -118,7 +89,28 @@ export function AgendaPage() {
           ))}
         </div>
 
-        {groups.length === 0 && !done.length ? (
+        {view === 'mes' ? (
+          <MonthView
+            items={filtered}
+            today={today}
+            weekStartsOn={weekStartsOn}
+            month={month}
+            onMonth={(ym) => {
+              setMonth(ym);
+              const first = `${ym.year}-${String(ym.month).padStart(2, '0')}-01`;
+              const same = monthOf(today);
+              setSelected(same.year === ym.year && same.month === ym.month ? today : first);
+            }}
+            selected={selected}
+            onSelect={(d) => {
+              setSelected(d);
+              const ym = monthOf(d);
+              if (ym.year !== month.year || ym.month !== month.month) setMonth(ym);
+            }}
+            onOpen={open}
+            onNew={(date) => setEditing({ id: null, date })}
+          />
+        ) : groups.length === 0 && !done.length ? (
           <EmptyState
             icon={<CalendarClock size={22} />}
             title="Agenda livre"
@@ -189,7 +181,8 @@ export function AgendaPage() {
         )}
       </div>
 
-      {editing && <AgendaEditor itemId={editing.id} defaultDate={today} onClose={() => setEditing(null)} />}
+      {editing && <AgendaEditor itemId={editing.id} defaultDate={editing.date ?? today} onClose={() => setEditing(null)} />}
+      {exporting && <ExportSheet onClose={() => setExporting(false)} />}
     </Page>
   );
 }
