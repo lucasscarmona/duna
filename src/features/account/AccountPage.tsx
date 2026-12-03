@@ -1,5 +1,5 @@
 import { ChevronLeft, CircleCheck, Cloud, CloudOff, LoaderCircle, LogOut, MailCheck, RefreshCw, TriangleAlert } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { GoogleLogo } from '../../components/GoogleLogo';
 import { Lockup } from '../../components/Logo';
@@ -17,7 +17,6 @@ import {
   setNewPassword,
   signIn,
   signInWithGoogle,
-  signInWithGoogleIdToken,
   signOutFromAccount,
   signUp,
   useAuth,
@@ -25,7 +24,6 @@ import {
 } from '../../sync/auth';
 import { clearLocalAfterSignOut, deleteAccount, flushBeforeSignOut, syncNow, useSync } from '../../sync/engine';
 import { disablePushForSignOut } from '../../sync/push';
-import { createNonce, GOOGLE_CLIENT_ID, loadGoogleIdentity, prefersRedirectLogin } from '../../sync/googleIdentity';
 import { useWaitForConfirmation, type PendingCredentials } from './useWaitForConfirmation';
 
 const MIN_PASSWORD = 8;
@@ -62,19 +60,12 @@ function Notice({ tone, children }: { tone: 'ok' | 'error' | 'info'; children: R
   );
 }
 
-/**
- * "Continuar com o Google". Usa o botão do próprio Google, que mostra
- * "meuduna.com" na janela de login. Se ele não carregar (ou no app instalado
- * no iPhone), usa o login por redirecionamento, com um botão no mesmo padrão.
- */
+/** Botão no padrão do Google para tema escuro. Leva para o Google e volta já logado. */
 function GoogleButton() {
-  const navigate = useNavigate();
-  const slot = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<'loading' | 'google' | 'redirect'>(() => (prefersRedirectLogin() ? 'redirect' : 'loading'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const redirect = async () => {
+  const go = async () => {
     setError('');
     clearAuthNotice();
     setBusy(true);
@@ -86,90 +77,17 @@ function GoogleButton() {
     }
   };
 
-  useEffect(() => {
-    if (mode !== 'loading') return;
-    let cancelled = false;
-
-    const finish = async (credential: string, nonce: string) => {
-      setError('');
-      clearAuthNotice();
-      setBusy(true);
-      try {
-        await signInWithGoogleIdToken(credential, nonce);
-        await syncNow();
-        navigate('/', { replace: true });
-      } catch (err) {
-        setError(authErrorMessage(err));
-        setBusy(false);
-      }
-    };
-
-    void (async () => {
-      try {
-        const google = await loadGoogleIdentity();
-        const nonce = await createNonce();
-        const el = slot.current;
-        if (cancelled || !el) return;
-        google.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          nonce: nonce.hashed,
-          ux_mode: 'popup',
-          auto_select: false,
-          itp_support: true,
-          use_fedcm_for_button: true,
-          context: 'signin',
-          callback: (res) => void finish(res.credential, nonce.raw),
-          // Janela bloqueada pelo navegador: vai pelo redirecionamento.
-          error_callback: (err) => {
-            if (err?.type === 'popup_failed_to_open') setMode('redirect');
-          },
-        });
-        const width = Math.round(Math.min(400, Math.max(220, el.parentElement?.clientWidth ?? 320)));
-        google.renderButton(el, {
-          type: 'standard',
-          theme: 'filled_black',
-          size: 'large',
-          text: 'continue_with',
-          shape: 'rectangular',
-          logo_alignment: 'center',
-          width,
-          locale: 'pt-BR',
-        });
-        setMode('google');
-      } catch {
-        if (!cancelled) setMode('redirect');
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [mode, navigate]);
-
   return (
     <div className="grid gap-2">
-      {mode === 'redirect' ? (
-        <button
-          type="button"
-          onClick={() => void redirect()}
-          disabled={busy}
-          className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#8e918f] bg-[#131314] px-4 text-[14.5px] font-medium text-[#e3e3e3] transition-colors hover:bg-[#1f1f21] disabled:opacity-60"
-        >
-          {busy ? <LoaderCircle size={18} className="animate-spin" /> : <GoogleLogo size={18} />}
-          Continuar com o Google
-        </button>
-      ) : (
-        <div className="relative flex min-h-11 items-center justify-center">
-          {mode === 'loading' && <span className="absolute inset-0 animate-pulse rounded-xl bg-pedra-2" aria-hidden="true" />}
-          <div ref={slot} className={busy ? 'pointer-events-none opacity-50' : undefined} />
-          {busy && (
-            <span className="absolute inset-0 grid place-items-center" role="status">
-              <LoaderCircle size={20} className="animate-spin text-texto" />
-              <span className="sr-only">Entrando…</span>
-            </span>
-          )}
-        </div>
-      )}
+      <button
+        type="button"
+        onClick={() => void go()}
+        disabled={busy}
+        className="inline-flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#8e918f] bg-[#131314] px-4 text-[14.5px] font-medium text-[#e3e3e3] transition-colors hover:bg-[#1f1f21] disabled:opacity-60"
+      >
+        {busy ? <LoaderCircle size={18} className="animate-spin" /> : <GoogleLogo size={18} />}
+        Continuar com o Google
+      </button>
       {error && <Notice tone="error">{error}</Notice>}
     </div>
   );
