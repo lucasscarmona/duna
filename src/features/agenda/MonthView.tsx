@@ -88,7 +88,6 @@ function DayCell({
                 className={`truncate rounded border-l-2 bg-pedra-2 px-1 py-px text-[11px] leading-[15px] ${i.done ? 'text-texto-3 line-through' : 'text-texto-2'}`}
                 style={{ borderColor: TYPE_COLORS[i.type] }}
               >
-                {i.time ? `${i.time} ` : ''}
                 {i.title}
               </span>
             ))}
