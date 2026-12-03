@@ -8,6 +8,7 @@ import { FocusPage } from './features/focus/FocusPage';
 import { AchievementsPage } from './features/character/AchievementsPage';
 import { CharacterPage } from './features/character/CharacterPage';
 import { JourneyPage } from './features/character/JourneyPage';
+import { LandingPage } from './features/landing/LandingPage';
 import { ShopPage } from './features/character/ShopPage';
 import { NotesPage } from './features/notes/NotesPage';
 import { TrashPage } from './features/notes/TrashPage';
@@ -77,6 +78,7 @@ export default function App() {
       <MotionPreference />
       <AuthWatcher />
       <Routes>
+        <Route path="/inicio" element={<LandingPage />} />
         <Route path="/boas-vindas" element={<Onboarding />} />
         <Route path="/conta" element={<AccountPage />} />
         <Route
