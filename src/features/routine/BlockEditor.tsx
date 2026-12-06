@@ -131,7 +131,7 @@ export function BlockEditor({ state, onClose }: { state: EditorState; onClose: (
             className="field"
             value={title}
             maxLength={60}
-            autoFocus={!editing}
+            data-autofocus={!editing || undefined}
             placeholder="Ex.: Estudar Cálculo"
             onChange={(ev) => {
               setTitle(ev.target.value);

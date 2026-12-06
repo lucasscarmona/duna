@@ -117,7 +117,7 @@ export function AgendaEditor({ itemId, defaultDate, onClose }: { itemId: string 
             className="field"
             value={title}
             maxLength={80}
-            autoFocus={!itemId}
+            data-autofocus={!itemId || undefined}
             placeholder={type === 'prova' ? 'Ex.: Prova de Cálculo I' : type === 'projeto' ? 'Ex.: TCC: capítulo 2' : 'Ex.: Dentista'}
             onChange={(e) => {
               setTitle(e.target.value);
