@@ -206,12 +206,15 @@ dialog.sheet {
   border-radius: 22px 22px 0 0;
   background: var(--color-pedra);
   color: var(--color-texto);
-  overflow: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 dialog.sheet[open] {
-  display: flex;
-  flex-direction: column;
   animation: entra 0.22s ease-out;
+}
+/* O foco começa na própria janela (ver lib/dialog.ts): sem moldura nela. */
+dialog.sheet:focus-visible {
+  outline: none;
 }
 dialog.sheet::backdrop {
   background: rgb(6 7 11 / 0.72);

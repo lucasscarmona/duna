@@ -2,6 +2,7 @@ import { MapPin } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { landmarksBetween } from '../domain/journey';
+import { openDialog } from '../lib/dialog';
 import { PixelAvatar } from '../game/PixelAvatar';
 import { dismissCelebration } from '../store/actions';
 import { useCharacterLook } from '../store/hooks';
@@ -19,7 +20,7 @@ export function Celebration() {
   useEffect(() => {
     const dlg = ref.current;
     if (!dlg) return;
-    if (celebration && !dlg.open) dlg.showModal();
+    if (celebration && !dlg.open) openDialog(dlg);
     if (!celebration && dlg.open) dlg.close();
   }, [celebration]);
 
@@ -28,6 +29,7 @@ export function Celebration() {
       ref={ref}
       className="sheet sheet-sm"
       aria-label="Você subiu de nível"
+      tabIndex={-1}
       onCancel={(e) => {
         e.preventDefault();
         dismissCelebration();
@@ -71,7 +73,7 @@ export function Celebration() {
           <p className="text-[14px] text-texto-2">
             Recompensa: <span className="font-semibold text-ouro">+{celebration.amber} Âmbar</span>
           </p>
-          <Button variant="primary" onClick={dismissCelebration} autoFocus>
+          <Button variant="primary" onClick={dismissCelebration} data-autofocus>
             Continuar
           </Button>
         </div>
